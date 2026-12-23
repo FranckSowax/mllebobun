@@ -53,7 +53,7 @@
       el.classList.add('open');
     } else {
       const next = windows.find(([a]) => mins < a);
-      el.textContent = next ? `○ FERMÉ · OUVRE À ${fmt(next[0])}` : `○ FERMÉ · OUVRE ${week && day !== 5 ? 'DEMAIN 11H45' : 'DEMAIN 18H'}`;
+      el.textContent = next ? `○ FERMÉ · OUVRE À ${fmt(next[0])}` : `○ FERMÉ · OUVRE ${day <= 4 ? 'DEMAIN 11H45' : 'DEMAIN 18H'}`;
       el.classList.add('closed');
     }
   })();
