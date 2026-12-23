@@ -55,6 +55,16 @@
   </style>
   <!-- consentement cookies + Google Analytics -->
   <script src="/js/consentement.js"></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://www.mademoisellebobun.com/" },
+      { "@type": "ListItem", "position": 2, "name": "Pad Thai", "item": "https://www.mademoisellebobun.com/padthai/" }
+    ]
+  }
+  </script>
 </head>
 <body>
   <main class="wrap">
@@ -105,6 +115,7 @@
     <div class="back-home-row">
       <a class="btn-brand btn-back" href="../">← RETOUR À L'ACCUEIL</a>
     </div>
+    <nav class="foot-infos" style="font-size:.78rem;color:inherit;margin-bottom:0" aria-label="Nos autres plats"><a href="/bobunbeef/">Bo Bún</a> · <a href="/loclac/">Loc Lac</a> · <a href="/entrees/">Entrées et spécialités</a></nav>
     <p class="foot-infos">200 BIS RUE MALBEC, 33800 BORDEAUX · LUN–VEN 11H45–15H &amp; 18H30–22H · WEEK-END 18H–22H30<br>
       <a href="tel:+33557955439">+33 5 57 95 54 39</a></p>
   </main>

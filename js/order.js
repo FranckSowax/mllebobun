@@ -101,7 +101,7 @@
     <label class="order-note-label" for="order-note">UNE NOTE POUR LA CUISINE&nbsp;? (ALLERGIES, HEURE DE RETRAIT…)</label>
     <textarea id="order-note" maxlength="400" rows="2" placeholder="Ex. : sans cacahuètes, retrait vers 20h…"></textarea>
     <button type="button" id="order-pay" class="btn-brand btn-stripe">Payer — <span class="order-total"></span></button>
-    <p class="order-hint">PAIEMENT SÉCURISÉ STRIPE · RETRAIT SUR PLACE UNIQUEMENT</p>
+    <p class="order-hint">PAIEMENT SÉCURISÉ STRIPE · RETRAIT AU COMPTOIR OU EN DRIVE</p>
     <p class="order-error" role="alert" hidden></p>`;
   platformRow.parentNode.insertBefore(box, platformRow);
 
