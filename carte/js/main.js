@@ -42,8 +42,8 @@
     const mins = now.getHours() * 60 + now.getMinutes();
     const week = day >= 1 && day <= 5;
     const windows = week
-      ? [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, 22 * 60]]
-      : [[18 * 60, 22 * 60 + 30]];
+      ? [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, (day === 5 ? 23 : 22) * 60]]
+      : [[18 * 60, 23 * 60]];
     const open = windows.some(([a, b]) => mins >= a && mins < b);
     const el = $('#open-badge');
     const fmt = m => `${Math.floor(m / 60)}H${String(m % 60).padStart(2, '0')}`;
@@ -53,7 +53,7 @@
       el.classList.add('open');
     } else {
       const next = windows.find(([a]) => mins < a);
-      el.textContent = next ? `○ FERMÉ · OUVRE À ${fmt(next[0])}` : `○ FERMÉ · OUVRE ${week && day !== 5 ? 'DEMAIN 11H45' : 'DEMAIN 18H'}`;
+      el.textContent = next ? `○ FERMÉ · OUVRE À ${fmt(next[0])}` : `○ FERMÉ · OUVRE ${day <= 4 ? 'DEMAIN 11H45' : 'DEMAIN 18H'}`;
       el.classList.add('closed');
     }
   })();

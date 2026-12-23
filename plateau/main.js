@@ -14,10 +14,10 @@
 
   /* ================= BADGE OUVERT / FERMÉ ================= */
 
-  // horaires réels : lun–ven 11h45–15h & 18h30–22h · sam–dim 18h–22h30
+  // horaires réels : lun–jeu 11h45–15h & 18h30–22h · ven 11h45–15h & 18h30–23h · sam–dim 18h–23h
   const DAY_SLOTS = d => (d === 5 || d === 6)
-    ? [[18 * 60, 22 * 60 + 30]]
-    : [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, 22 * 60]];
+    ? [[18 * 60, 23 * 60]]
+    : [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, (d === 4 ? 23 : 22) * 60]];
 
   function parisNow() {
     const parts = new Intl.DateTimeFormat('fr-FR', {

@@ -14,8 +14,8 @@
   /* ---------- badge ouvert / fermé (Europe/Paris) ---------- */
 
   const DAY_SLOTS = d => (d === 5 || d === 6)
-    ? [[18 * 60, 22 * 60 + 30]]
-    : [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, 22 * 60]];
+    ? [[18 * 60, 23 * 60]]
+    : [[11 * 60 + 45, 15 * 60], [18 * 60 + 30, (d === 4 ? 23 : 22) * 60]];
 
   function parisNow() {
     const parts = new Intl.DateTimeFormat('fr-FR', {

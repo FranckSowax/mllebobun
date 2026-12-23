@@ -1000,6 +1000,13 @@ async function say(to, body) {
   await whapi('/messages/text', { to, body }).catch(e => console.error('concierge envoi:', e.message));
 }
 
+// demande d'avis Google, le lendemain d'une commande payée (désactivée par défaut, voir avis.js)
+const avis = require('./avis').creer({
+  dataDir: DATA_DIR, commandes: () => orders, numero: frPhoneToWa, equipe: TEAM_WHATSAPP, reglages: () => settings,
+  envoyer: (to, body) => whapi('/messages/text', { to, body })
+});
+avis.demarrer();
+
 // Sujets qui vont toujours à l'équipe, sans passer par l'IA
 const ALLERGY = /all?erg|intol[ée]ran|c(?:œ|oe)liaque|anaphyla|[ée]pipen|sans gluten/i;
 const COMPLAINT = /rembours|r[ée]clamation|intoxi|tomb[ée]e? malade|arnaque|porter plainte|il (?:me |nous )?manqu|(?:pas|jamais) re[çc]u|erreur (?:dans|sur|de) (?:ma |la |notre )?commande|tromp[ée]s? (?:de|dans|sur) (?:ma |la |notre )?commande/i;
@@ -1009,6 +1016,7 @@ async function handToTeam(from, text, resume, allergy) {
   const c = chatOf(from);
   const now = Date.now();
   const already = c.handoffAt > now - 15 * 60 * 1000;
+  avis.reporter(from);
   const paused = c.pausedUntil > now;
   let sent = false;
   if (TEAM_WHATSAPP) {
@@ -1049,7 +1057,7 @@ async function sendOrderStatus(from, text) {
 function openingNow(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
   const min = +p.hour * 60 + +p.minute;
-  const slots = /Sat|Sun/.test(p.weekday) ? [[1080, 1350]] : [[705, 900], [1110, 1320]];
+  const slots = /Sat|Sun/.test(p.weekday) ? [[1080, 1380]] : [[705, 900], [1110, p.weekday === 'Fri' ? 1380 : 1320]];
   const full = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(d);
   return `${full} — selon les horaires habituels, le restaurant est ${slots.some(([a, b]) => min >= a && min < b) ? 'OUVERT' : 'FERMÉ'} en ce moment`;
 }
@@ -1108,7 +1116,7 @@ function conciergeSystemPrompt(from) {
     + `- Tutoie la culture vietnamienne avec fierté, mais reste simple et direct.\n`
     + `- Exemples de ton : « Excellent choix 🍜 » · « On vous attend ce soir 🌙 » · « Ça, c'est notre best-seller ! ».\n\n`
     + `INFOS PRATIQUES (utilise-les pour répondre DIRECTEMENT, ne les invente jamais) :\n`
-    + `- Horaires : du lundi au vendredi 11h45–15h et 18h30–22h ; samedi et dimanche 18h–22h30.\n`
+    + `- Horaires : du lundi au jeudi 11h45–15h et 18h30–22h ; le vendredi 11h45–15h et 18h30–23h ; samedi et dimanche 18h–23h.\n`
     + `- Adresse : 200 bis rue Malbec, 33800 Bordeaux (retrait sur place / Click & Collect).\n`
     + `- Téléphone : 05 57 95 54 39 · Email : mademoisellebobun@gmail.com\n`
     + `- Commande : à emporter ou en Drive (on apporte la commande à la voiture) avec paiement en ligne, ou livraison via Uber Eats et Deliveroo.\n`
@@ -1230,6 +1238,11 @@ async function handleWhapiBody(body) {
     }
     const from = String(m.from || m.chat_id || m.sender || '').replace(/\D/g, '');
     if (!from) continue;
+
+    if (avis.stop(from, m.text && m.text.body)) {
+      await whapi('/messages/text', { to: from, body: 'C’est noté, vous ne recevrez plus de demande d’avis 🙏' }).catch(e => console.error('avis stop:', e.message));
+      continue;
+    }
 
     // 0) PANIER natif WhatsApp -> récupère le détail via le token (à chaud) puis demande le mode
     if (m.type === 'order' || m.order || (m.action && m.action.type === 'order')) {
@@ -1661,9 +1674,26 @@ app.get('/api/settings', checkKey, (req, res) => res.json(settings));
 app.post('/api/settings', checkKey, (req, res) => {
   const b = req.body || {};
   if (typeof b.chatbot === 'boolean') settings.chatbot = b.chatbot;
+  if (typeof b.avis === 'boolean' && b.avis !== !!settings.avis) {
+    settings.avis = b.avis;
+    if (b.avis) settings.avisDepuis = Date.now(); // jamais les commandes d'avant l'activation
+  }
   saveSettings();
   console.log('settings: chatbot', settings.chatbot ? 'ON' : 'OFF');
   res.json(settings);
+});
+
+/* demande d'avis Google : texte, bilan, et essai sur le WhatsApp de l'équipe */
+app.get('/api/avis', checkKey, (req, res) => res.json({ actif: !!settings.avis, message: avis.MESSAGE, ...avis.bilan() }));
+app.post('/api/avis/essai', checkKey, async (req, res) => {
+  if (!TEAM_WHATSAPP) return res.status(400).json({ error: 'numéro de l’équipe non configuré' });
+  try {
+    if (!(await whapi('/messages/text', { to: TEAM_WHATSAPP, body: avis.MESSAGE }))) throw new Error('WhatsApp non configuré');
+    res.json({ ok: true });
+  } catch (e) {
+    console.error('avis essai:', e.message);
+    res.status(502).json({ error: 'envoi impossible' });
+  }
 });
 
 /* impression ticket : file d'attente pour le print-agent (polling) */
