@@ -483,6 +483,8 @@
           <button id="purge-demo" class="bt-btn" title="Supprimer toutes les commandes démo">🧹 PURGER DÉMOS</button>
           <span id="printer-badge" class="bt-btn" title="Etat du Print Server local">🖨 IMPRIMANTE...</span>
           <button id="chatbot-toggle" class="bt-btn chatbot-btn" title="Activer / désactiver le concierge WhatsApp">🤖 CHATBOT<span class="vn vn-btn">Trợ lý</span></button>
+          <button id="avis-toggle" class="bt-btn chatbot-btn off" title="Demande d'avis Google par WhatsApp">⭐ AVIS GOOGLE OFF<span class="vn vn-btn">Đánh giá Google</span></button>
+          <button id="avis-essai" class="bt-btn" title="Envoyer le message d'avis au WhatsApp de l'équipe">✉️ TESTER L'AVIS<span class="vn vn-btn">Gửi thử</span></button>
           <label class="autop"><input type="checkbox" id="autoprint" checked> IMPRESSION AUTO</label>
         </div>
       </div>
@@ -1223,6 +1225,7 @@
         connectStream();
         loadStats();
         initChatbot();
+        initAvis();
         setInterval(() => load().catch(() => {}), 60000); // filet de sécurité
         setInterval(loadStats, 120000);
       }
@@ -1241,6 +1244,44 @@
           renderChatbot(!!(await r.json()).chatbot);
         } catch (e) {}
       }
+
+      /* ============ DEMANDE D'AVIS GOOGLE : activer / tester ============ */
+      let avisMessage = '';
+      function renderAvis(d) {
+        const b = $('#avis-toggle');
+        b.classList.toggle('on', d.actif);
+        b.classList.toggle('off', !d.actif);
+        b.innerHTML = '⭐ AVIS GOOGLE ' + (d.actif ? 'ON' : 'OFF') + '<span class="vn vn-btn">Đánh giá Google</span>';
+        b.title = `${d.envoyes} demande(s) envoyée(s)` + (d.echecs ? `, ${d.echecs} échec(s)` : '');
+        avisMessage = d.message;
+      }
+      async function initAvis() {
+        try {
+          const r = await fetch('/api/avis', { headers: { 'x-dash-key': KEY } });
+          if (r.ok) renderAvis(await r.json());
+        } catch (e) {}
+      }
+      $('#avis-toggle').addEventListener('click', async () => {
+        const next = !$('#avis-toggle').classList.contains('on');
+        if (next && !confirm('Chaque client qui paie en ligne recevra ce message le lendemain, une seule fois :\n\n' + avisMessage + '\n\nActiver ?')) return;
+        try {
+          const r = await fetch('/api/settings', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-dash-key': KEY },
+            body: JSON.stringify({ avis: next })
+          });
+          if (!r.ok) throw new Error('réglage refusé');
+          await initAvis();
+        } catch (e) { alert('Changement impossible : ' + e.message); }
+      });
+      $('#avis-essai').addEventListener('click', async () => {
+        try {
+          const r = await fetch('/api/avis/essai', { method: 'POST', headers: { 'x-dash-key': KEY } });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'échec');
+          alert('Message envoyé au WhatsApp de l’équipe.');
+        } catch (e) { alert('Essai impossible : ' + e.message); }
+      });
+
       $('#purge-demo').addEventListener('click', async () => {
         if (!confirm('Supprimer toutes les commandes démo ? Cette action est définitive.')) return;
         const b = $('#purge-demo');
