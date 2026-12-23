@@ -12,11 +12,8 @@
   const $ = s => document.querySelector(s);
 
   /* ---------- données ---------- */
-  // en prod le menu est inliné dans le HTML (zéro requête avant la 1re peinture) ;
-  // en dev on retombe sur le fichier.
-  const inline = document.getElementById('menu-data');
-  const menu = inline ? JSON.parse(inline.textContent)
-    : await fetch('/carte/data/menu.json').then(r => r.json());
+  // inliné dans le HTML : sert à la synchro des prix
+  const menu = JSON.parse(document.getElementById('menu-data').textContent);
 
   // synchro des prix sur le dashboard, en différé : ne retarde jamais le rendu
   function syncPrices() {
@@ -61,60 +58,11 @@
     }
   })();
 
-  /* ---------- construction des rails ---------- */
+  /* ---------- rails : déjà dans le HTML (scripts/prerender-carte.js) ---------- */
 
-  const railsEl = $('#rails');
-  const cats = menu.categories;
-  const byCat = id => menu.items.filter(i => i.cat === id);
-
-  cats.forEach((cat, ci) => {
-    const items = byCat(cat.id);
-    const sec = document.createElement('section');
-    sec.className = 'rail';
-    sec.dataset.cat = cat.id;
-    sec.style.setProperty('--acc', cat.accent);
-    sec.innerHTML = `
-      <div class="rail-pin">
-        <div class="rail-title" aria-hidden="true">${cat.label}&nbsp;&nbsp;·&nbsp;&nbsp;${cat.label}</div>
-        <div class="rail-head">
-          <p class="eyebrow">${String(ci + 1).padStart(2, '0')} — LA CARTE</p>
-          <h2>${cat.label}</h2>
-        </div>
-        <div class="rail-track" role="list"${GRID ? '' : ' tabindex="0"'} aria-label="${cat.label} — ${items.length} plats${GRID ? '' : '. Flèches gauche et droite pour naviguer'}">
-          ${items.map((it, ii) => `
-            <article class="card" role="listitem" data-id="${it.id}">
-              <div class="card-media ${it.shape}">
-                <img src="/carte/assets/plats/${it.id}.webp"
-                     srcset="/carte/assets/plats/${it.id}@sm.webp 320w, /carte/assets/plats/${it.id}.webp 640w"
-                     sizes="(max-width:820px) 78vw, 24vw"
-                     alt="${it.nom} à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
-                     loading="lazy">
-              </div>
-              <h3>${it.nom}</h3>
-              <p class="card-prix">${it.prix}</p>
-              <p class="card-desc">${it.desc}</p>
-              <a class="card-cta" href="${it.url}" ${it.url.startsWith('http') && !it.url.includes('mademoisellebobun') ? 'target="_blank" rel="noopener"' : ''}>COMMANDER</a>
-            </article>`).join('')}
-        </div>
-        <div class="rail-foot">
-          <div class="rail-progress"><i></i></div>
-          <span class="rail-count">01 / ${String(items.length).padStart(2, '0')}</span>
-        </div>
-      </div>`;
-    railsEl.appendChild(sec);
-
-    if (ci < cats.length - 1) {
-      const band = document.createElement('div');
-      band.className = 'band';
-      band.dataset.from = cat.accent;
-      band.dataset.to = cats[ci + 1].accent;
-      band.style.setProperty('--band-acc', cats[ci + 1].accent);
-      band.setAttribute('aria-hidden', 'true');
-      band.innerHTML = `<svg viewBox="0 0 560 60" preserveAspectRatio="none">
-        <path d="M0,30 C60,6 110,54 170,30 C230,6 280,54 340,30 C400,6 450,54 510,30 L560,30"/>
-      </svg>`;
-      railsEl.appendChild(band);
-    }
+  if (!GRID) document.querySelectorAll('.rail-track').forEach(track => {
+    track.tabIndex = 0;
+    track.setAttribute('aria-label', track.getAttribute('aria-label') + '. Flèches gauche et droite pour naviguer');
   });
 
   /* ---------- marquee footer ---------- */
@@ -122,7 +70,7 @@
   const seq = `<span>CLICK'N'COLLECT</span><span>·</span><span><em>WHATSAPP</em></span><span>·</span><span>DELIVEROO</span><span>·</span><span>UBER EATS</span><span>·</span>`;
   $('#marquee-track').innerHTML = seq + seq;
 
-  syncPrices(); // après la construction du DOM — met à jour les prix en place
+  syncPrices(); // met à jour les prix en place
 
   /* ---------- HERO — film scrub (wok flambé -> bol dressé) ---------- */
 

@@ -1678,20 +1678,22 @@ app.get('/comptoir', (req, res) => res.sendFile(path.join(__dirname, 'comptoir',
 app.get('/film', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/film/', (req, res) => res.redirect(301, '/film'));
 
-/* Pixel Meta piloté par META_PIXEL_ID : no-op tant que la variable n'est pas définie.
+/* Pixel Meta piloté par META_PIXEL_ID : no-op tant que la variable n'est pas définie,
+   et chargé seulement après l'accord « publicité » (js/consentement.js).
    Expose window.mllePixel.track(event, data) utilisé par order.js / merci.html. */
 app.get('/pixel.js', (req, res) => {
   res.type('application/javascript').set('Cache-Control', 'public, max-age=300');
   const id = String(process.env.META_PIXEL_ID || '');
   if (!/^\d{6,}$/.test(id)) { res.end('window.mllePixel={track:function(){}};'); return; }
   res.end(
+    "window.mlleConsent&&window.mlleConsent.on('pub',function(){" +
     "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?" +
     "n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;" +
     "n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;" +
     "t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}" +
     "(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');" +
-    "fbq('init','" + id + "');fbq('track','PageView');" +
-    "window.mllePixel={track:function(ev,data){try{fbq('track',ev,data||{})}catch(e){}}};"
+    "fbq('init','" + id + "');fbq('track','PageView');});" +
+    "window.mllePixel={track:function(ev,data){window.mlleConsent&&window.mlleConsent.on('pub',function(){fbq('track',ev,data||{})})}};"
   );
 });
 

@@ -2,7 +2,8 @@
    MADEMOISELLE BOBÙN — origine de la visite (Google, Instagram, pub…)
    Retient d'où vient le client le temps de la session, pour que la
    commande payée porte son origine (dashboard). Aucun identifiant n'est
-   conservé : seulement un libellé et le nom de la campagne éventuelle.
+   conservé : seulement un libellé et le nom de la campagne éventuelle,
+   et seulement si le visiteur accepte la mesure d'audience.
    Liens de campagne : ?utm_source=instagram&utm_medium=paid&utm_campaign=nom
    ============================================================ */
 
@@ -48,12 +49,14 @@
   }
 
   let current = null;
-  try { current = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+  const consent = window.mlleConsent;
+  try { if (consent.allowed('audience')) current = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
   const found = detect();
   // une visite « directe » (rechargement, favori) n'efface pas une origine connue
   if (found && (!current || found.origin !== 'direct')) {
     current = found;
-    try { sessionStorage.setItem(KEY, JSON.stringify(current)); } catch (e) {}
+    if (consent) consent.on('audience', () => sessionStorage.setItem(KEY, JSON.stringify(found)));
   }
-  window.mlleOrigine = current || { origin: 'direct', campaign: '' };
+  // sans accord, l'origine se perd d'une page à l'autre : commande « Non mesurée »
+  window.mlleOrigine = current || { origin: '', campaign: '' };
 })();

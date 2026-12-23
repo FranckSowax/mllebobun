@@ -625,21 +625,15 @@ img { display: block; max-width: 100%; height: auto; }
         { "@type": "MenuSection", "name": "Spécial Viêt & Salades", "hasMenuItem": [
           { "@type": "MenuItem", "name": "Bœuf aux Oignons", "offers": { "@type": "Offer", "price": "12.00", "priceCurrency": "EUR" } },
           { "@type": "MenuItem", "name": "Poulet Grillé Façon Viêt", "offers": { "@type": "Offer", "price": "12.00", "priceCurrency": "EUR" } },
+          { "@type": "MenuItem", "name": "Brochettes de Bœuf", "offers": { "@type": "Offer", "price": "13.00", "priceCurrency": "EUR" } },
           { "@type": "MenuItem", "name": "Gỏi Tôm Xoài", "offers": { "@type": "Offer", "price": "9.00", "priceCurrency": "EUR" } },
           { "@type": "MenuItem", "name": "Gỏi Gà", "offers": { "@type": "Offer", "price": "8.00", "priceCurrency": "EUR" } } ] }
       ]
     }
   }
   </script>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-N2TNW3GMPM"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    gtag('config', 'G-N2TNW3GMPM');
-  </script>
+  <!-- consentement cookies + Google Analytics -->
+  <script src="/js/consentement.js"></script>
 </head>
 <body>
 
@@ -660,8 +654,421 @@ img { display: block; max-width: 100%; height: auto; }
     <p class="hero-cue" aria-hidden="true">DÉROULEZ LA CARTE<span class="cue-line"></span></p>
   </header>
 
-  <!-- RAILS injectés par js/main.js -->
-  <main id="rails" aria-label="La carte"></main>
+  <!-- RAILS générés par scripts/prerender-carte.js (ne pas éditer à la main) -->
+  <main id="rails" aria-label="La carte">
+    <section class="rail" data-cat="bobun" style="--acc:#E8912D">
+      <div class="rail-pin">
+        <div class="rail-title" aria-hidden="true">NOS BO BÚN&nbsp;&nbsp;·&nbsp;&nbsp;NOS BO BÚN</div>
+        <div class="rail-head">
+          <p class="eyebrow">01 — LA CARTE</p>
+          <h2>NOS BO BÚN</h2>
+        </div>
+        <div class="rail-track" role="list" aria-label="NOS BO BÚN — 4 plats">
+          <article class="card" role="listitem" data-id="bobun-boeuf">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/bobun-boeuf.webp"
+                   srcset="/carte/assets/plats/bobun-boeuf@sm.webp 320w, /carte/assets/plats/bobun-boeuf.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bo Bún Bœuf à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bo Bún Bœuf</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Vermicelles, salade, concombre, pickles de carottes, soja, menthe, coriandre, oignons frits avec bœuf marinés et cacahuète.</p>
+            <a class="card-cta" href="/bobunbeef/?add=boeuf" aria-label="Commander Bo Bún Bœuf">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="bobun-poulet">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/bobun-poulet.webp"
+                   srcset="/carte/assets/plats/bobun-poulet@sm.webp 320w, /carte/assets/plats/bobun-poulet.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bo Bún Poulet à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bo Bún Poulet</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Vermicelles, salade, concombre, pickles de carottes, soja, menthe, coriandre, oignons frits avec poulet marinés et cacahuète.</p>
+            <a class="card-cta" href="/bobunbeef/?add=poulet" aria-label="Commander Bo Bún Poulet">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="bobun-crevette">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/bobun-crevette.webp"
+                   srcset="/carte/assets/plats/bobun-crevette@sm.webp 320w, /carte/assets/plats/bobun-crevette.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bo Bún Crevette à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bo Bún Crevette</h3>
+            <p class="card-prix">13,00 €</p>
+            <p class="card-desc">Vermicelles, salade, concombre, pickles de carottes, soja, menthe, coriandre, oignons frits avec crevette marinés et cacahuète.</p>
+            <a class="card-cta" href="/bobunbeef/?add=crevette" aria-label="Commander Bo Bún Crevette">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="bobun-veggie">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/bobun-veggie.webp"
+                   srcset="/carte/assets/plats/bobun-veggie@sm.webp 320w, /carte/assets/plats/bobun-veggie.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bo Bún Veggie à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bo Bún Veggie</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Vermicelles, salade, concombre, pickles de carottes, soja, menthe, coriandre, oignons frits avec tofu marinés et cacahuète.</p>
+            <a class="card-cta" href="/bobunbeef/?add=veggie" aria-label="Commander Bo Bún Veggie">COMMANDER</a>
+          </article>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-progress"><i></i></div>
+          <span class="rail-count">01 / 04</span>
+        </div>
+      </div>
+    </section>
+    <div class="band" data-from="#E8912D" data-to="#C6402B" style="--band-acc:#C6402B" aria-hidden="true"><svg viewBox="0 0 560 60" preserveAspectRatio="none">
+      <path d="M0,30 C60,6 110,54 170,30 C230,6 280,54 340,30 C400,6 450,54 510,30 L560,30"/>
+    </svg></div>
+    <section class="rail" data-cat="loclac" style="--acc:#C6402B">
+      <div class="rail-pin">
+        <div class="rail-title" aria-hidden="true">LOC LAC &amp; RIZ&nbsp;&nbsp;·&nbsp;&nbsp;LOC LAC &amp; RIZ</div>
+        <div class="rail-head">
+          <p class="eyebrow">02 — LA CARTE</p>
+          <h2>LOC LAC &amp; RIZ</h2>
+        </div>
+        <div class="rail-track" role="list" aria-label="LOC LAC &amp; RIZ — 4 plats">
+          <article class="card" role="listitem" data-id="loclac-boeuf">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/loclac-boeuf.webp"
+                   srcset="/carte/assets/plats/loclac-boeuf@sm.webp 320w, /carte/assets/plats/loclac-boeuf.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Loc Lac Bœuf à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Loc Lac Bœuf</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Tendres pièces de bœuf saisies au wok avec sa sauce secrète.</p>
+            <a class="card-cta" href="/loclac/?add=loclac_boeuf" aria-label="Commander Loc Lac Bœuf">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="loclac-poulet">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/loclac-poulet.webp"
+                   srcset="/carte/assets/plats/loclac-poulet@sm.webp 320w, /carte/assets/plats/loclac-poulet.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Loc Lac Poulet à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Loc Lac Poulet</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Délicieux morceaux de poulet frits deux fois puis sautés au wok.</p>
+            <a class="card-cta" href="/loclac/?add=loclac_poulet" aria-label="Commander Loc Lac Poulet">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="loclac-veggie">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/loclac-veggie.webp"
+                   srcset="/carte/assets/plats/loclac-veggie@sm.webp 320w, /carte/assets/plats/loclac-veggie.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Loc Lac Veggie à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Loc Lac Veggie</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Dés de tofu marinés puis sautés au wok avec sauce secrète.</p>
+            <a class="card-cta" href="/loclac/?add=loclac_veggie" aria-label="Commander Loc Lac Veggie">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="riz-cantonnais">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/riz-cantonnais.webp"
+                   srcset="/carte/assets/plats/riz-cantonnais@sm.webp 320w, /carte/assets/plats/riz-cantonnais.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Riz Cantonnais à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Riz Cantonnais</h3>
+            <p class="card-prix">10,90 €</p>
+            <p class="card-desc">Crevettes ou poulet.</p>
+            <a class="card-cta" href="/loclac/?add=riz_cantonnais" aria-label="Commander Riz Cantonnais">COMMANDER</a>
+          </article>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-progress"><i></i></div>
+          <span class="rail-count">01 / 04</span>
+        </div>
+      </div>
+    </section>
+    <div class="band" data-from="#C6402B" data-to="#F5C46B" style="--band-acc:#F5C46B" aria-hidden="true"><svg viewBox="0 0 560 60" preserveAspectRatio="none">
+      <path d="M0,30 C60,6 110,54 170,30 C230,6 280,54 340,30 C400,6 450,54 510,30 L560,30"/>
+    </svg></div>
+    <section class="rail" data-cat="nouilles" style="--acc:#F5C46B">
+      <div class="rail-pin">
+        <div class="rail-title" aria-hidden="true">PAD THAI &amp; NOUILLES&nbsp;&nbsp;·&nbsp;&nbsp;PAD THAI &amp; NOUILLES</div>
+        <div class="rail-head">
+          <p class="eyebrow">03 — LA CARTE</p>
+          <h2>PAD THAI &amp; NOUILLES</h2>
+        </div>
+        <div class="rail-track" role="list" aria-label="PAD THAI &amp; NOUILLES — 4 plats">
+          <article class="card" role="listitem" data-id="padthai-poulet">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/padthai-poulet.webp"
+                   srcset="/carte/assets/plats/padthai-poulet@sm.webp 320w, /carte/assets/plats/padthai-poulet.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Pad Thai Poulet à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Pad Thai Poulet</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Nouilles sautées au wok avec poulet mariné et légumes variés.</p>
+            <a class="card-cta" href="/padthai/?add=padthai_poulet" aria-label="Commander Pad Thai Poulet">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="padthai-boeuf">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/padthai-boeuf.webp"
+                   srcset="/carte/assets/plats/padthai-boeuf@sm.webp 320w, /carte/assets/plats/padthai-boeuf.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Pad Thai Bœuf à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Pad Thai Bœuf</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Nouilles sautées au wok avec bœuf mariné et légumes variés.</p>
+            <a class="card-cta" href="/padthai/?add=padthai_boeuf" aria-label="Commander Pad Thai Bœuf">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="padthai-crevette">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/padthai-crevette.webp"
+                   srcset="/carte/assets/plats/padthai-crevette@sm.webp 320w, /carte/assets/plats/padthai-crevette.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Pad Thai Crevette à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Pad Thai Crevette</h3>
+            <p class="card-prix">13,00 €</p>
+            <p class="card-desc">Nouilles sautées au wok avec crevettes marinées et légumes.</p>
+            <a class="card-cta" href="/padthai/?add=padthai_crevette" aria-label="Commander Pad Thai Crevette">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="mi-xao">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/mi-xao.webp"
+                   srcset="/carte/assets/plats/mi-xao@sm.webp 320w, /carte/assets/plats/mi-xao.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Mi Xao à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Mi Xao</h3>
+            <p class="card-prix">13,00 €</p>
+            <p class="card-desc">Nouilles de blé, viande au choix (crevette, bœuf, poulet, tofu), légumes variés sautés au wok avec sauce secrète.</p>
+            <a class="card-cta" href="/padthai/?add=mi_xao" aria-label="Commander Mi Xao">COMMANDER</a>
+          </article>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-progress"><i></i></div>
+          <span class="rail-count">01 / 04</span>
+        </div>
+      </div>
+    </section>
+    <div class="band" data-from="#F5C46B" data-to="#86B27A" style="--band-acc:#86B27A" aria-hidden="true"><svg viewBox="0 0 560 60" preserveAspectRatio="none">
+      <path d="M0,30 C60,6 110,54 170,30 C230,6 280,54 340,30 C400,6 450,54 510,30 L560,30"/>
+    </svg></div>
+    <section class="rail" data-cat="entrees" style="--acc:#86B27A">
+      <div class="rail-pin">
+        <div class="rail-title" aria-hidden="true">ENTRÉES&nbsp;&nbsp;·&nbsp;&nbsp;ENTRÉES</div>
+        <div class="rail-head">
+          <p class="eyebrow">04 — LA CARTE</p>
+          <h2>ENTRÉES</h2>
+        </div>
+        <div class="rail-track" role="list" aria-label="ENTRÉES — 8 plats">
+          <article class="card" role="listitem" data-id="nems">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/nems.webp"
+                   srcset="/carte/assets/plats/nems@sm.webp 320w, /carte/assets/plats/nems.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Nems Poulet / Veggie à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Nems Poulet / Veggie</h3>
+            <p class="card-prix">6,00 €</p>
+            <p class="card-desc">Plat traditionnel du Viêt Nam, sorte de beignet frit constitué de farce.</p>
+            <a class="card-cta" href="/entrees/?add=nems" aria-label="Commander Nems Poulet / Veggie">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="samoussa">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/samoussa.webp"
+                   srcset="/carte/assets/plats/samoussa@sm.webp 320w, /carte/assets/plats/samoussa.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Samoussa Poulet / Légumes à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Samoussa Poulet / Légumes</h3>
+            <p class="card-prix">6,00 €</p>
+            <p class="card-desc">Servis par 4 avec sauce sweet chili.</p>
+            <a class="card-cta" href="/entrees/?add=samoussa" aria-label="Commander Samoussa Poulet / Légumes">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="raviolis-crevettes">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/raviolis-crevettes.webp"
+                   srcset="/carte/assets/plats/raviolis-crevettes@sm.webp 320w, /carte/assets/plats/raviolis-crevettes.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Raviolis Frits aux Crevettes à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Raviolis Frits aux Crevettes</h3>
+            <p class="card-prix">6,00 €</p>
+            <p class="card-desc">Raviolis dorés et croustillants aux crevettes.</p>
+            <a class="card-cta" href="/entrees/?add=raviolis_crevettes" aria-label="Commander Raviolis Frits aux Crevettes">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="goicuon-crevette">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/goicuon-crevette.webp"
+                   srcset="/carte/assets/plats/goicuon-crevette@sm.webp 320w, /carte/assets/plats/goicuon-crevette.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Gỏi Cuốn Crevette à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Gỏi Cuốn Crevette</h3>
+            <p class="card-prix">7,00 €</p>
+            <p class="card-desc">Grand rouleau de printemps aux crevettes, coupé en deux.</p>
+            <a class="card-cta" href="/entrees/?add=goicuon_crevette" aria-label="Commander Gỏi Cuốn Crevette">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="goicuon-boeuf">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/goicuon-boeuf.webp"
+                   srcset="/carte/assets/plats/goicuon-boeuf@sm.webp 320w, /carte/assets/plats/goicuon-boeuf.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Gỏi Cuốn Bœuf / Poulet à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Gỏi Cuốn Bœuf / Poulet</h3>
+            <p class="card-prix">6,50 €</p>
+            <p class="card-desc">Grand rouleau de printemps au bœuf citronnelle, coupé en deux.</p>
+            <a class="card-cta" href="/entrees/?add=goicuon_boeuf" aria-label="Commander Gỏi Cuốn Bœuf / Poulet">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="goicuon-veggie">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/goicuon-veggie.webp"
+                   srcset="/carte/assets/plats/goicuon-veggie@sm.webp 320w, /carte/assets/plats/goicuon-veggie.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Gỏi Cuốn Veggie à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Gỏi Cuốn Veggie</h3>
+            <p class="card-prix">6,00 €</p>
+            <p class="card-desc">Grand rouleau de printemps au tofu mariné, coupé en deux.</p>
+            <a class="card-cta" href="/entrees/?add=goicuon_veggie" aria-label="Commander Gỏi Cuốn Veggie">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="ailes-poulet">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/ailes-poulet.webp"
+                   srcset="/carte/assets/plats/ailes-poulet@sm.webp 320w, /carte/assets/plats/ailes-poulet.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Ailes de Poulet à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Ailes de Poulet</h3>
+            <p class="card-prix">7,00 €</p>
+            <p class="card-desc">Ailes de poulet marinées &amp; frites façon vietnamienne (recette familiale). Servies par 8 avec sauce sweet chili.</p>
+            <a class="card-cta" href="/entrees/?add=ailes_poulet" aria-label="Commander Ailes de Poulet">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="banh-cuon">
+            <div class="card-media square">
+              <img src="/carte/assets/plats/banh-cuon.webp"
+                   srcset="/carte/assets/plats/banh-cuon@sm.webp 320w, /carte/assets/plats/banh-cuon.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bánh Cuốn à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bánh Cuốn</h3>
+            <p class="card-prix">7,50 €</p>
+            <p class="card-desc">Crêpe vietnamienne à base de farine de riz, enroulée et garnie de viande de porc hachée.</p>
+            <a class="card-cta" href="/entrees/?add=banh_cuon" aria-label="Commander Bánh Cuốn">COMMANDER</a>
+          </article>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-progress"><i></i></div>
+          <span class="rail-count">01 / 08</span>
+        </div>
+      </div>
+    </section>
+    <div class="band" data-from="#86B27A" data-to="#3D8BFF" style="--band-acc:#3D8BFF" aria-hidden="true"><svg viewBox="0 0 560 60" preserveAspectRatio="none">
+      <path d="M0,30 C60,6 110,54 170,30 C230,6 280,54 340,30 C400,6 450,54 510,30 L560,30"/>
+    </svg></div>
+    <section class="rail" data-cat="special" style="--acc:#3D8BFF">
+      <div class="rail-pin">
+        <div class="rail-title" aria-hidden="true">SPÉCIAL VIÊT &amp; SALADES&nbsp;&nbsp;·&nbsp;&nbsp;SPÉCIAL VIÊT &amp; SALADES</div>
+        <div class="rail-head">
+          <p class="eyebrow">05 — LA CARTE</p>
+          <h2>SPÉCIAL VIÊT &amp; SALADES</h2>
+        </div>
+        <div class="rail-track" role="list" aria-label="SPÉCIAL VIÊT &amp; SALADES — 5 plats">
+          <article class="card" role="listitem" data-id="boeuf-oignons">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/boeuf-oignons.webp"
+                   srcset="/carte/assets/plats/boeuf-oignons@sm.webp 320w, /carte/assets/plats/boeuf-oignons.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Bœuf aux Oignons à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Bœuf aux Oignons</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Émincés de bœuf sautés oignons &amp; poivrons au wok, sauce secrète, servis avec riz blanc.</p>
+            <a class="card-cta" href="/entrees/?add=boeuf_oignons" aria-label="Commander Bœuf aux Oignons">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="poulet-grille-viet">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/poulet-grille-viet.webp"
+                   srcset="/carte/assets/plats/poulet-grille-viet@sm.webp 320w, /carte/assets/plats/poulet-grille-viet.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Poulet Grillé Façon Viêt à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Poulet Grillé Façon Viêt</h3>
+            <p class="card-prix">12,00 €</p>
+            <p class="card-desc">Poulet mariné sauce maison, grillé façon vietnamienne, servi avec riz blanc.</p>
+            <a class="card-cta" href="/entrees/?add=poulet_grille_viet" aria-label="Commander Poulet Grillé Façon Viêt">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="brochette-boeuf">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/brochette-boeuf.webp"
+                   srcset="/carte/assets/plats/brochette-boeuf@sm.webp 320w, /carte/assets/plats/brochette-boeuf.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Brochettes de Bœuf à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Brochettes de Bœuf</h3>
+            <p class="card-prix">13,00 €</p>
+            <p class="card-desc">Marinées et grillées, servies avec riz parfumé ou vermicelles de riz.</p>
+            <a class="card-cta" href="/entrees/?add=brochette_boeuf" aria-label="Commander Brochettes de Bœuf">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="goi-tom-xoai">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/goi-tom-xoai.webp"
+                   srcset="/carte/assets/plats/goi-tom-xoai@sm.webp 320w, /carte/assets/plats/goi-tom-xoai.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Gỏi Tôm Xoài à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Gỏi Tôm Xoài</h3>
+            <p class="card-prix">9,00 €</p>
+            <p class="card-desc">Salade de papaye, mangue, oignons, carottes râpées, cacahuète &amp; oignons frits, accompagnée de crevettes marinées.</p>
+            <a class="card-cta" href="/entrees/?add=goi_tom_xoai" aria-label="Commander Gỏi Tôm Xoài">COMMANDER</a>
+          </article>
+          <article class="card" role="listitem" data-id="goi-ga">
+            <div class="card-media round">
+              <img src="/carte/assets/plats/goi-ga.webp"
+                   srcset="/carte/assets/plats/goi-ga@sm.webp 320w, /carte/assets/plats/goi-ga.webp 640w"
+                   sizes="(max-width:820px) 78vw, 24vw"
+                   alt="Gỏi Gà à emporter — Mademoiselle Bobùn, Bordeaux" width="640" height="640"
+                   loading="lazy">
+            </div>
+            <h3>Gỏi Gà</h3>
+            <p class="card-prix">8,00 €</p>
+            <p class="card-desc">Salade, poivrons, choux blanc, oignons avec poulet maison et oignons frits &amp; cacahuète.</p>
+            <a class="card-cta" href="/entrees/?add=goi_ga" aria-label="Commander Gỏi Gà">COMMANDER</a>
+          </article>
+        </div>
+        <div class="rail-foot">
+          <div class="rail-progress"><i></i></div>
+          <span class="rail-count">01 / 05</span>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <!-- FOOTER -->
   <footer id="footer">
