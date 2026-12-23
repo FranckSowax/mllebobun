@@ -36,7 +36,8 @@ const rows = [...orders.values()].map(o => ({
   session_id: o.sessionId, code: o.code, order_date: o.date,
   items: o.items || [], amount: o.amount || 0, note: o.note || '',
   phone: o.phone || '', email: o.email || '', status: o.status || 'payée',
-  drive: o.drive || null
+  drive: o.drive || null,
+  source: o.source || '', origin: o.origin || '', campaign: o.campaign || ''
 }));
 
 (async () => {

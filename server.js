@@ -74,12 +74,17 @@ if (SUPABASE_URL && SUPABASE_KEY) {
   }
 }
 
+// provenance d'une commande : canal (source), origine de la visite, campagne
+const ORIGIN_FIELDS = ['source', 'origin', 'campaign'];
+let sbHasOrigin = true; // repasse à false si la table n'a pas encore ces colonnes
+
 function orderToRow(o) {
   return {
     session_id: o.sessionId, code: o.code, order_date: o.date,
     items: o.items, amount: o.amount, note: o.note || '',
     phone: o.phone || '', email: o.email || '',
-    status: o.status || 'payée', drive: o.drive || null
+    status: o.status || 'payée', drive: o.drive || null,
+    ...(sbHasOrigin ? { source: o.source || '', origin: o.origin || '', campaign: o.campaign || '' } : {})
   };
 }
 function rowToOrder(r) {
@@ -90,12 +95,24 @@ function rowToOrder(r) {
     status: r.status || 'payée'
   };
   if (r.drive) o.drive = r.drive;
+  for (const k of ORIGIN_FIELDS) if (r[k]) o[k] = r[k];
   return o;
+}
+// colonnes d'origine absentes (migration pas encore jouée) : on enregistre la commande sans elles
+async function sbUpsertOrders(list) {
+  const send = () => sb.from('orders').upsert(list.map(orderToRow), { onConflict: 'session_id' });
+  let { error } = await send();
+  if (error && sbHasOrigin && error.code === 'PGRST204') {
+    sbHasOrigin = false;
+    console.warn('supabase: colonnes source/origin/campaign absentes — voir supabase-schema.sql');
+    ({ error } = await send());
+  }
+  return error;
 }
 async function sbUpsert(o) {
   if (!sb) return;
   try {
-    const { error } = await sb.from('orders').upsert(orderToRow(o), { onConflict: 'session_id' });
+    const error = await sbUpsertOrders([o]);
     if (error) throw error;
   } catch (e) { console.error('supabase upsert:', e.message); }
 }
@@ -117,15 +134,19 @@ async function sbLoad() {
       const o = rowToOrder(r);
       known.add(o.sessionId);
       const i = orders.findIndex(x => x.sessionId === o.sessionId);
-      if (i >= 0) orders[i] = o; else orders.push(o);
+      if (i >= 0) {
+        // l'origine peut n'exister que dans le volume : ne pas la perdre
+        for (const k of ORIGIN_FIELDS) if (!o[k] && orders[i][k]) o[k] = orders[i][k];
+        orders[i] = o;
+      } else orders.push(o);
     }
     orders.sort((a, b) => new Date(a.date) - new Date(b.date));
     console.log(`supabase: ${(data || []).length} commandes chargées`);
     // back-fill : commandes présentes dans le volume mais pas encore dans Supabase
     const missing = before.filter(sid => !known.has(sid));
     if (missing.length) {
-      const rows = orders.filter(o => missing.includes(o.sessionId)).map(orderToRow);
-      const { error: e2 } = await sb.from('orders').upsert(rows, { onConflict: 'session_id' });
+      const rows = orders.filter(o => missing.includes(o.sessionId));
+      const e2 = await sbUpsertOrders(rows);
       console.log(`supabase back-fill: ${e2 ? 'échec ' + e2.message : rows.length + ' commandes importées'}`);
     }
   } catch (e) { console.error('supabase load:', e.message); }
@@ -546,7 +567,9 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
         email: (s.customer_details && s.customer_details.email) || '',
         status: 'payée',
         driveWanted: (s.metadata && s.metadata.mode) === 'drive',
-        source: (s.metadata && s.metadata.source) || 'site'
+        source: (s.metadata && s.metadata.source) || 'site',
+        origin: (s.metadata && s.metadata.origin) || '',
+        campaign: (s.metadata && s.metadata.campaign) || ''
       };
       saveOrder(order);
       // WhatsApp en arrière-plan — la réponse au webhook ne doit pas attendre
@@ -584,10 +607,13 @@ app.get('/api/health', (req, res) => {
 
 /* ---------- Checkout ---------- */
 
+const ORIGINS = ['google', 'google_fiche', 'google_ads', 'instagram', 'facebook', 'meta_ads', 'tiktok', 'whatsapp', 'direct', 'autre'];
+const cleanCampaign = c => String(c || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60);
+
 app.post('/api/checkout', async (req, res) => {
   if (!stripe) return res.status(503).json({ error: 'Paiement non configuré.' });
   try {
-    const { items, lines, note, page, wa, mode } = req.body || {};
+    const { items, lines, note, page, wa, mode, origin, campaign } = req.body || {};
     const driveMode = mode === 'drive';
 
     const waDigits = frPhoneToWa(wa);
@@ -642,7 +668,7 @@ app.post('/api/checkout', async (req, res) => {
 
     const cleanNote = String(note || '').slice(0, 400).trim();
     const code = pickupCode();
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const siteUrl = `${req.protocol}://${req.get('host')}`;
     const cancelPath = CANCEL_PATHS.includes(page) ? page : '/';
 
     const session = await stripe.checkout.sessions.create({
@@ -650,13 +676,13 @@ app.post('/api/checkout', async (req, res) => {
       locale: 'fr',
       submit_type: 'pay',
       line_items,
-      metadata: { source: driveMode ? 'site — Drive' : 'site — à emporter', note: cleanNote || '—', code, wa: waDigits, mode: driveMode ? 'drive' : 'emporter' },
+      metadata: { source: driveMode ? 'site — Drive' : 'site — à emporter', note: cleanNote || '—', code, wa: waDigits, mode: driveMode ? 'drive' : 'emporter', origin: ORIGINS.includes(origin) ? origin : '', campaign: cleanCampaign(campaign) },
       payment_intent_data: {
         description: `Commande ${driveMode ? 'Drive' : 'à emporter'} ${code} — Mademoiselle Bobùn`
           + (cleanNote ? ` · Note : ${cleanNote.slice(0, 180)}` : '')
       },
-      success_url: `${origin}/merci.html?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}${cancelPath}#commander`
+      success_url: `${siteUrl}/merci.html?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${siteUrl}${cancelPath}#commander`
     });
 
     res.json({ url: session.url });
@@ -710,9 +736,12 @@ app.get('/api/session/:id', async (req, res) => {
   }
   if (!stripe || !/^cs_(live|test)_/.test(id)) return res.status(400).json({});
   try {
-    const s = await stripe.checkout.sessions.retrieve(id);
+    const s = await stripe.checkout.sessions.retrieve(id, { expand: ['line_items'] });
     if (s.payment_status !== 'paid') return res.json({});
-    res.json({ code: (s.metadata && s.metadata.code) || '', amount: s.amount_total });
+    // articles au format Google Analytics (événement purchase de merci.html)
+    const items = ((s.line_items && s.line_items.data) || [])
+      .map(l => ({ item_name: l.description, quantity: l.quantity, price: l.amount_total / l.quantity / 100 }));
+    res.json({ code: (s.metadata && s.metadata.code) || '', amount: s.amount_total, items });
   } catch (e) {
     res.status(404).json({});
   }
@@ -1395,6 +1424,7 @@ app.get('/api/stats', checkKey, (req, res) => {
   const days = {};       // 'YYYY-MM-DD' -> {orders, ca, bowls}
   const dishes = {};     // name -> qty (plats uniquement)
   const hours = Array.from({ length: 24 }, () => ({ orders: 0, ca: 0 }));   // heure Paris, 30 derniers jours
+  const origins = {};    // origine des commandes en ligne, 30 derniers jours
   let online = 0, surplace = 0, drive = 0;
   const now = Date.now();
   let ca7 = 0, ord7 = 0, ca30 = 0, ord30 = 0;
@@ -1413,6 +1443,12 @@ app.get('/api/stats', checkKey, (req, res) => {
       ca30 += o.amount; ord30++;
       const h = Number(hourFmt.format(new Date(o.date)).replace(/\D/g, '')) % 24;
       hours[h].orders++; hours[h].ca += o.amount;
+      if (o.status !== 'sur place') {
+        const origin = /^whatsapp/i.test(o.source || '') ? 'whatsapp' : (o.origin || 'inconnue');
+        const campaign = o.campaign || '';
+        const g = origins[origin + '|' + campaign] || (origins[origin + '|' + campaign] = { origin, campaign, orders: 0, ca: 0 });
+        g.orders++; g.ca += o.amount;
+      }
     }
   }
 
@@ -1430,6 +1466,7 @@ app.get('/api/stats', checkKey, (req, res) => {
     week: { ca: ca7, orders: ord7 },
     month: { ca: ca30, orders: ord30 },
     totals: { orders: online + surplace, online, surplace, drive },
+    origins: Object.values(origins).sort((a, b) => b.ca - a.ca),
     byDay, topDishes, byHour: hours.map((v, hour) => ({ hour, ...v })), source: sb ? 'supabase' : 'volume'
   });
 });

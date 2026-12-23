@@ -42,6 +42,15 @@
   // pixel Meta (no-op si META_PIXEL_ID absent — voir /pixel.js)
   const px = (ev, data) => { try { window.mllePixel && window.mllePixel.track(ev, data); } catch (e) {} };
 
+  // Google Analytics : étapes du panier (l'achat est envoyé par merci.html)
+  const ga = (ev, data) => { try { window.gtag && window.gtag('event', ev, data); } catch (e) {} };
+  const gaItem = (id, price) => ({ item_id: id, item_name: bowlName(id), price: price / 100, quantity: 1 });
+  function trackAdd(id) {
+    const value = dishById[id].price / 100;
+    px('AddToCart', { content_type: 'product', content_ids: [catalogId(id)], currency: 'EUR', value });
+    ga('add_to_cart', { currency: 'EUR', value, items: [gaItem(id, dishById[id].price)] });
+  }
+
   const grid = document.querySelector('.choix-grid');
   const platformRow = document.querySelector('.platform-row');
   if (!grid || !platformRow) return;
@@ -183,7 +192,7 @@
     if (+btn.dataset.d > 0) {
       if (lines.length < MAX_QTY) {
         lines.push({ uid: uidSeq++, dishId: id, sups: {} });
-        px('AddToCart', { content_type: 'product', content_ids: [catalogId(id)], currency: 'EUR', value: dishById[id].price / 100 });
+        trackAdd(id);
       }
     } else {
       for (let i = lines.length - 1; i >= 0; i--) { if (lines[i].dishId === id) { lines.splice(i, 1); break; } }
@@ -224,11 +233,18 @@
           note: document.getElementById('order-note').value,
           wa: waInput.value,
           page: PAGE,
-          mode
+          mode,
+          origin: (window.mlleOrigine || {}).origin,
+          campaign: (window.mlleOrigine || {}).campaign
         })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || 'indisponible');
+      ga('begin_checkout', {
+        currency: 'EUR',
+        value: lines.reduce((s, l) => s + lineSubtotal(l), 0) / 100,
+        items: lines.map(l => gaItem(l.dishId, lineSubtotal(l)))
+      });
       window.location.href = data.url;
     } catch (e) {
       showError(e.message !== 'indisponible' && e.message
@@ -249,7 +265,7 @@
       const id = raw.trim();
       if (dishById[id] && lines.length < MAX_QTY) {
         lines.push({ uid: uidSeq++, dishId: id, sups: {} });
-        px('AddToCart', { content_type: 'product', content_ids: [catalogId(id)], currency: 'EUR', value: dishById[id].price / 100 });
+        trackAdd(id);
       }
     });
     if (lines.length) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
