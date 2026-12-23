@@ -997,6 +997,7 @@ const avis = require('./avis').creer({
   dataDir: DATA_DIR, commandes: () => orders, numero: frPhoneToWa, equipe: TEAM_WHATSAPP, reglages: () => settings,
   envoyer: (to, body) => whapi('/messages/text', { to, body })
 });
+avis.demarrer();
 
 // Sujets qui vont toujours à l'équipe, sans passer par l'IA
 const ALLERGY = /all?erg|intol[ée]ran|c(?:œ|oe)liaque|anaphyla|[ée]pipen|sans gluten/i;
@@ -1048,7 +1049,7 @@ async function sendOrderStatus(from, text) {
 function openingNow(d = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
   const min = +p.hour * 60 + +p.minute;
-  const slots = /Sat|Sun/.test(p.weekday) ? [[1080, 1350]] : [[705, 900], [1110, 1320]];
+  const slots = /Sat|Sun/.test(p.weekday) ? [[1080, 1380]] : [[705, 900], [1110, p.weekday === 'Fri' ? 1380 : 1320]];
   const full = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(d);
   return `${full} — selon les horaires habituels, le restaurant est ${slots.some(([a, b]) => min >= a && min < b) ? 'OUVERT' : 'FERMÉ'} en ce moment`;
 }
@@ -1107,7 +1108,7 @@ function conciergeSystemPrompt(from) {
     + `- Tutoie la culture vietnamienne avec fierté, mais reste simple et direct.\n`
     + `- Exemples de ton : « Excellent choix 🍜 » · « On vous attend ce soir 🌙 » · « Ça, c'est notre best-seller ! ».\n\n`
     + `INFOS PRATIQUES (utilise-les pour répondre DIRECTEMENT, ne les invente jamais) :\n`
-    + `- Horaires : du lundi au vendredi 11h45–15h et 18h30–22h ; samedi et dimanche 18h–22h30.\n`
+    + `- Horaires : du lundi au jeudi 11h45–15h et 18h30–22h ; le vendredi 11h45–15h et 18h30–23h ; samedi et dimanche 18h–23h.\n`
     + `- Adresse : 200 bis rue Malbec, 33800 Bordeaux (retrait sur place / Click & Collect).\n`
     + `- Téléphone : 05 57 95 54 39 · Email : mademoisellebobun@gmail.com\n`
     + `- Commande : à emporter ou en Drive (on apporte la commande à la voiture) avec paiement en ligne, ou livraison via Uber Eats et Deliveroo.\n`
@@ -1935,7 +1936,6 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`Mademoiselle Bobùn en ligne sur :${port} · commandes chargées : ${orders.length}`);
   configureWhapiWebhook();
-  avis.demarrer();
   sbLoad();
   sbLoadMenu();
 });
