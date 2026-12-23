@@ -88,16 +88,8 @@
     .drive-ok { color: #86B27A; font-size: .92rem; }
     .drive-err { color: #ff9d7a; font-size: .88rem; }
   </style>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-N2TNW3GMPM"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-
-    // retour de Stripe : garder la vraie source de la visite, pas « checkout.stripe.com »
-    gtag('config', 'G-N2TNW3GMPM', { ignore_referrer: true });
-  </script>
+  <!-- consentement cookies + Google Analytics -->
+  <script src="/js/consentement.js" data-ignore-referrer></script>
 </head>
 <body>
   <main class="wrap">
@@ -138,14 +130,17 @@
           document.getElementById('pickup-code').textContent = d.code;
           document.getElementById('pickup').hidden = false;
         }
-        // conversion (pixel Meta + Google Analytics), une seule fois par commande
-        const sent = 'mlle_achat_' + id.slice(-10);
-        let already = false;
-        try { already = !!localStorage.getItem(sent); localStorage.setItem(sent, '1'); } catch (e) {}
-        if (d.amount && !already) {
+        // conversion, une seule fois par commande et par outil, si le visiteur a accepté
+        const once = (kind, fn) => mlleConsent.on(kind, () => {
+          const sent = 'mlle_achat_' + kind + '_' + id.slice(-10);
+          if (localStorage.getItem(sent)) return;
+          localStorage.setItem(sent, '1');
+          fn();
+        });
+        if (d.amount) {
           const value = d.amount / 100;
-          try { window.mllePixel && window.mllePixel.track('Purchase', { value, currency: 'EUR' }); } catch (e) {}
-          if (d.items) gtag('event', 'purchase', { transaction_id: id.slice(-10), value, currency: 'EUR', items: d.items });
+          once('pub', () => window.mllePixel && window.mllePixel.track('Purchase', { value, currency: 'EUR' }));
+          if (d.items) once('audience', () => gtag('event', 'purchase', { transaction_id: id.slice(-10), value, currency: 'EUR', items: d.items }));
         }
       } catch (e) { /* silencieux */ }
 
