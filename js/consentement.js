@@ -86,7 +86,9 @@
     .mc input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #E8912D; }
     .mc :focus-visible { outline: 2px solid #F4EDE0; outline-offset: 2px; }
     .mc-manage { display: block; margin: 14px auto; background: none; border: 0; cursor: pointer; position: relative; z-index: 2;
-      color: rgba(244,237,224,.7); font: 400 12px/1.4 system-ui, sans-serif; text-decoration: underline; padding: 8px; }`;
+      color: rgba(244,237,224,.7); font: 400 12px/1.4 system-ui, sans-serif; text-decoration: underline; padding: 8px; }
+    .mc-legal { margin: 0 auto 14px; position: relative; z-index: 2; text-align: center; color: rgba(244,237,224,.7); font: 400 12px/1.4 system-ui, sans-serif; }
+    .mc-legal a { display: inline-block; padding: 8px 4px; color: inherit; text-decoration: underline; }`;
 
   let box = null;
   function close() { if (box) { box.remove(); box = null; } }
@@ -99,7 +101,7 @@
     box.setAttribute('aria-label', 'Choix des cookies');
     box.innerHTML = `
       <h2>Vos cookies, votre choix</h2>
-      <p>Avec votre accord, nous utilisons des cookies pour mesurer la fréquentation du site (Google Analytics) et l'efficacité de nos publicités (Meta). Refuser ne change rien à votre commande. Vous pouvez changer d'avis à tout moment avec «&nbsp;Gérer mes cookies&nbsp;» en bas de page.</p>
+      <p>Avec votre accord, nous utilisons des cookies pour mesurer la fréquentation du site (Google Analytics) et l'efficacité de nos publicités (Meta). Refuser ne change rien à votre commande. Vous pouvez changer d'avis à tout moment avec «&nbsp;Gérer mes cookies&nbsp;» en bas de page. <a href="/confidentialite">En savoir plus</a></p>
       ${details ? `
       <label><input type="checkbox" id="mc-audience"${allowed('audience') ? ' checked' : ''}>
         <span><strong>Mesure d'audience.</strong> Pages vues, commandes et provenance des visites. Google, <a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener">sa politique</a>.</span></label>
@@ -133,6 +135,12 @@
     const base = document.querySelector('.foot-base');
     if (base) base.after(manage);
     else (document.querySelector('footer') || document.querySelector('main') || document.body).appendChild(manage);
+
+    // liens légaux sur toutes les pages, sous « Gérer mes cookies »
+    const legal = document.createElement('p');
+    legal.className = 'mc-legal';
+    legal.innerHTML = '<a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a>';
+    manage.after(legal);
 
     if (!choice) open(false);
   }
