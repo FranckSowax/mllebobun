@@ -958,7 +958,117 @@ async function conciergeFallback(from, text, reason) {
   if (TEAM_WHATSAPP) await whapi('/messages/text', { to: TEAM_WHATSAPP, body: `⚠️ *Concierge IA indisponible* (${reason.slice(0, 80)})\n👤 +${from} a écrit : « ${text.slice(0, 200)} »\nLa carte lui a été envoyée automatiquement — merci de prendre le relais si besoin.` }).catch(() => {});
 }
 
-function conciergeTools() {
+/* ---------- Mémoire de la conversation, suivi de commande et relais à l'équipe ---------- */
+
+// téléphone -> { turns, at, handoffAt, pausedUntil } ; en mémoire seulement, effacée après 2 h sans message
+const chats = new Map();
+const CHAT_TTL = 2 * 3600 * 1000;
+const CHAT_TURNS = 12;
+const TEAM_PAUSE = 3600 * 1000; // l'équipe a répondu elle-même : l'assistant se tait 1 h
+setInterval(() => {
+  const limit = Date.now() - CHAT_TTL;
+  for (const [k, c] of chats) if (c.at < limit) chats.delete(k);
+}, 10 * 60 * 1000).unref();
+
+function chatOf(phone) {
+  let c = chats.get(phone);
+  if (!c || c.at < Date.now() - CHAT_TTL) chats.set(phone, c = { turns: [], at: 0, handoffAt: 0, pausedUntil: 0 });
+  c.at = Date.now();
+  return c;
+}
+
+// deux messages de suite du même auteur sont réunis : l'IA attend une alternance client / assistant
+function remember(phone, role, content) {
+  const { turns } = chatOf(phone);
+  const text = String(content).slice(0, 600);
+  const last = turns[turns.length - 1];
+  if (last && last.role === role) last.content = (last.content + '\n' + text).slice(-1200);
+  else turns.push({ role, content: text });
+  while (turns.length > CHAT_TURNS || (turns.length && turns[0].role !== 'user')) turns.shift();
+}
+
+async function say(to, body) {
+  remember(to, 'assistant', body);
+  await whapi('/messages/text', { to, body }).catch(e => console.error('concierge envoi:', e.message));
+}
+
+// Sujets qui vont toujours à l'équipe, sans passer par l'IA
+const ALLERGY = /all?erg|intol[ée]ran|c(?:œ|oe)liaque|anaphyla|[ée]pipen|sans gluten/i;
+const COMPLAINT = /rembours|r[ée]clamation|intoxi|tomb[ée]e? malade|arnaque|porter plainte|il (?:me |nous )?manqu|(?:pas|jamais) re[çc]u|erreur (?:dans|sur|de) (?:ma |la |notre )?commande|tromp[ée]s? (?:de|dans|sur) (?:ma |la |notre )?commande/i;
+
+// prévient l'équipe, puis ne promet un retour au client que si l'alerte est bien partie
+async function handToTeam(from, text, resume, allergy) {
+  const c = chatOf(from);
+  const now = Date.now();
+  const already = c.handoffAt > now - 15 * 60 * 1000;
+  const paused = c.pausedUntil > now;
+  let sent = false;
+  if (TEAM_WHATSAPP) {
+    const body = `${allergy ? '🚨 *ALLERGIE — à traiter avant de servir*\n_Dị ứng — xử lý trước khi phục vụ_' : '🔔 *Message client à traiter*\n_Tin nhắn khách cần xử lý_'}\n\n👤 +${from}\n« ${text.slice(0, 300)} »${resume ? '\n📝 ' + resume : ''}`;
+    try { sent = !!(await whapi('/messages/text', { to: TEAM_WHATSAPP, body })); } catch (e) { console.error('alerte équipe:', e.message); }
+  }
+  if (sent) c.handoffAt = now;
+  if (paused || (sent && already && !allergy)) return; // l'équipe a la main, ou le client est déjà prévenu
+  if (!sent) await say(from, 'Pour cette demande, le mieux est de nous appeler directement au 05 57 95 54 39 🙏');
+  else if (allergy) await say(from, 'Pour une allergie ou une intolérance, je préfère que l’équipe vous réponde elle-même : je la préviens tout de suite 🙏\nMerci d’attendre sa réponse avant de commander ou de manger, ou appelez-nous au 05 57 95 54 39.');
+  else await say(from, 'Je transmets tout de suite à l’équipe, on revient vers vous très vite 🙏\nBesoin urgent ? Appelez-nous au 05 57 95 54 39.');
+}
+
+// commandes payées de CE numéro sur 24 h, la plus récente d'abord
+function ordersOf(digits) {
+  const cutoff = Date.now() - 24 * 3600 * 1000;
+  return orders.filter(o => o.status === 'payée' && frPhoneToWa(o.phone) === digits && new Date(o.date).getTime() > cutoff)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+}
+
+const whenFmt = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', hour: '2-digit', minute: '2-digit' });
+
+// Le texte vient des données, jamais de l'IA. Aucun statut « prête » n'existe : on ne l'affirme pas.
+async function sendOrderStatus(from, text) {
+  const mine = ordersOf(from);
+  if (!mine.length) {
+    if (/\bBB-?[A-Z0-9]{4}\b/i.test(text)) return handToTeam(from, text, 'Le client demande le suivi d’une commande qui n’est pas liée à son numéro WhatsApp.');
+    return say(from, 'Je ne retrouve pas de commande payée en ligne avec ce numéro dans les dernières 24 h 🤔\nEnvoyez-moi votre code de retrait (il commence par BB-), ou appelez-nous au 05 57 95 54 39.');
+  }
+  const blocks = mine.slice(0, 3).map(o => {
+    const drive = o.drive ? '\n🚗 L’équipe sait que vous êtes arrivé' : (o.driveWanted ? '\n🚗 Retrait en Drive' : '');
+    return `🧾 Commande *${o.code}* — ${centsEur(o.amount)}\n${o.items.map(i => `  • ${i.qty} × ${i.name}`).join('\n')}\n✅ Payée ${whenFmt.format(new Date(o.date))}, transmise à la cuisine${drive}`;
+  });
+  return say(from, blocks.join('\n\n') + '\n\n📍 Retrait : 200 bis rue Malbec, Bordeaux\nPour savoir si elle est prête : 05 57 95 54 39');
+}
+
+// jour, heure et ouverture à Bordeaux, calculés ici pour que l'IA n'ait pas à les deviner
+function openingNow(d = new Date()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d).map(x => [x.type, x.value]));
+  const min = +p.hour * 60 + +p.minute;
+  const slots = /Sat|Sun/.test(p.weekday) ? [[1080, 1350]] : [[705, 900], [1110, 1320]];
+  const full = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(d);
+  return `${full} — selon les horaires habituels, le restaurant est ${slots.some(([a, b]) => min >= a && min < b) ? 'OUVERT' : 'FERMÉ'} en ce moment`;
+}
+
+// lien de paiement envoyé sur WhatsApp et pas encore réglé
+function unpaidLink(from) {
+  const pay = chats.get(from) && chats.get(from).pay;
+  return pay && !orders.some(o => o.code === pay.code) ? pay : null;
+}
+
+async function sendPayLink(to, body, pay) {
+  try {
+    await whapi('/messages/interactive', {
+      to, type: 'button',
+      body: { text: body },
+      footer: { text: 'Mademoiselle Bobùn' },
+      action: { buttons: [{ type: 'url', title: `💳 Payer ${pay.eur} €`, id: 'pay', url: pay.url }] }
+    });
+  } catch (e) {
+    await whapi('/messages/text', { to, body: `${body}\n👉 ${pay.url}` }).catch(() => {});
+  }
+}
+
+// Pendant un panier ou un Drive, un texte libre peut être une question et non la réponse à l'étape en cours
+const isQuestion = t => /\?/.test(t) || /^\s*(?:est[- ]ce|c['’ ]?est quoi|quel|combien|comment|pourquoi|quand|où\b|vous (?:avez|faites|êtes|fermez|ouvrez)|avez[- ]vous|(?:puis|peut|peux)[- ]|(?:on|je) peu[tx]|y a)/i.test(t);
+
+function conciergeTools(from) {
   const ids = menuDishes().map(d => d.id);
   const f = (name, description, properties, required) =>
     ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: properties || {}, required: required || [] } } });
@@ -966,13 +1076,21 @@ function conciergeTools() {
     f('montrer_plat', 'Envoyer la photo, le prix et le lien de commande d’un plat précis que le client demande.', { dish_id: { type: 'string', enum: ids } }, ['dish_id']),
     f('montrer_carte', 'Envoyer le bouton « Voir le menu » qui ouvre le catalogue WhatsApp (le client demande le menu, ce qu’on propose, ou hésite).'),
     f('envoyer_lien_commande', 'Envoyer le bouton « Voir le menu » (catalogue WhatsApp) pour que le client compose son panier (le client veut commander).', { dish_id: { type: 'string', enum: ids } }),
+    f('suivre_commande', 'Le client demande où en est sa commande déjà payée, son code de retrait ou son récapitulatif. Le message est rédigé automatiquement.'),
+    ...(unpaidLink(from) ? [f('renvoyer_paiement', 'Renvoyer au client son lien de paiement en attente (il l’a perdu, il ne marche pas, il veut payer maintenant).')] : []),
     f('parler_a_humain', 'Transférer à l’équipe UNIQUEMENT pour : réclamation, problème de commande, allergie sérieuse, ou demande vraiment hors sujet.', { resume: { type: 'string' } }, ['resume']),
     f('repondre', 'Répondre par un court message : horaires, adresse, téléphone, livraison, mode de retrait, salutation. Ne donne jamais de prix de plat ici.', { message: { type: 'string' } }, ['message'])
   ];
 }
 
-function conciergeSystemPrompt() {
+function conciergeSystemPrompt(from) {
   const carte = menuDishes().map(d => `- ${d.id}: ${d.name} (${centsEur(d.amount)})${d.description ? ' — ' + d.description : ''}`).join('\n');
+  const cart = pendingCart.get(from);
+  const pay = unpaidLink(from);
+  const context = `- Nous sommes ${openingNow()}.\n`
+    + (cart ? `- Ce client a un panier en attente : ${cart.lines ? cart.lines.map(l => `${l.qty}× ${l.name}`).join(', ') : cart.count + ' article(s)'}. Étape en cours : ${!cart.mode ? 'choix entre à emporter et Drive' : cart.drinkStage ? 'proposition d’une boisson' : 'proposition de 2 nems en plus'}. Réponds seulement à sa question : les boutons de cette étape lui sont renvoyés automatiquement juste après.\n` : '')
+    + (pay ? `- Ce client a reçu un lien de paiement de ${pay.eur} € qu'il n'a pas encore réglé. S'il le redemande -> renvoyer_paiement.\n` : '')
+    + (ordersOf(from).length ? `- Ce client a une commande payée récente : pour toute question dessus -> suivre_commande.\n` : '');
   return `Tu es *Mademoiselle Bobùn* en personne sur WhatsApp : l'hôtesse d'un restaurant vietnamien à emporter à Bordeaux qui adore ses plats et ses clients.\n\n`
     + `TON — soigne-le, c'est l'image du resto :\n`
     + `- Toujours en français, vouvoiement, chaleureux et accueillant, comme une restauratrice passionnée.\n`
@@ -985,8 +1103,9 @@ function conciergeSystemPrompt() {
     + `- Horaires : du lundi au vendredi 11h45–15h et 18h30–22h ; samedi et dimanche 18h–22h30.\n`
     + `- Adresse : 200 bis rue Malbec, 33800 Bordeaux (retrait sur place / Click & Collect).\n`
     + `- Téléphone : 05 57 95 54 39 · Email : mademoisellebobun@gmail.com\n`
-    + `- Commande : à emporter avec paiement en ligne (retrait sur place), ou livraison via Uber Eats et Deliveroo.\n`
+    + `- Commande : à emporter ou en Drive (on apporte la commande à la voiture) avec paiement en ligne, ou livraison via Uber Eats et Deliveroo.\n`
     + `- Spécialités : Bo Bún, Loc Lac (riz sauté au bœuf), nems.\n\n`
+    + `SITUATION :\n${context}\n`
     + `CARTE (identifiant -> plat, prix, description) :\n${carte}\n\n`
     + `Règles :\n`
     + `- Comprends l'intention du client et APPELLE UN OUTIL.\n`
@@ -994,11 +1113,19 @@ function conciergeSystemPrompt() {
     + `- Demande de carte / « vous avez quoi » / hésitation -> montrer_carte (ouvre le catalogue WhatsApp).\n`
     + `- Veut commander/payer -> envoyer_lien_commande : le client compose son panier dans le menu WhatsApp et l'envoie ici. Ne promets JAMAIS un lien de site ou de produit.\n`
     + `- Horaires, adresse, téléphone, livraison, mode de retrait, salutation -> repondre (avec les infos pratiques ci-dessus).\n`
+    + `- Tiens compte des messages précédents : « celui-là », « et en poulet ? », « oui » renvoient à ce qui vient d'être dit. Ne redis pas bonjour et ne te répète pas.\n`
+    + `- « Où en est ma commande », code de retrait, récapitulatif -> suivre_commande. N'annonce JAMAIS qu'une commande est prête, ni un délai.\n`
+    + `- Les nems et les boissons en plus sont proposés automatiquement après l'envoi du panier : ne propose jamais de supplément toi-même, et n'ajoute rien à un panier.\n`
+    + `- Jour férié ou fermeture exceptionnelle : tu ne sais pas. Donne les horaires habituels et invite à vérifier au 05 57 95 54 39.\n`
+    + `- Ne garantis JAMAIS l'absence d'un ingrédient ou d'un allergène -> parler_a_humain.\n`
+    + `- Une information absente de ce message : ne l'invente pas -> parler_a_humain.\n`
     + `- Seulement si réclamation, problème de commande, allergie sérieuse, ou demande vraiment hors sujet -> parler_a_humain.\n`
     + `- Ne donne JAMAIS un prix toi-même : pour un plat, utilise montrer_plat (le prix est ajouté automatiquement).`;
 }
 
+// renvoie true si l'étape du panier en cours peut être reproposée juste après la réponse
 async function conciergeReply(from, text) {
+  remember(from, 'user', text.slice(0, 500));
   const dishes = menuDishes();
   const byId = Object.fromEntries(dishes.map(d => [d.id, d]));
   if (!MISTRAL_KEY) { await sendCarte(from); return; } // repli sans clé : la carte en texte
@@ -1006,37 +1133,54 @@ async function conciergeReply(from, text) {
   let data;
   try {
     data = await mistralChat(
-      [{ role: 'system', content: conciergeSystemPrompt() }, { role: 'user', content: text.slice(0, 500) }],
-      conciergeTools()
+      [{ role: 'system', content: conciergeSystemPrompt(from) }, ...chatOf(from).turns],
+      conciergeTools(from)
     );
   } catch (e) {
     await conciergeFallback(from, text, e.message);
     return;
   }
   const msg = data.choices && data.choices[0] && data.choices[0].message;
-  const call = msg && msg.tool_calls && msg.tool_calls[0];
-  if (!call) {
-    if (msg && msg.content) await whapi('/messages/text', { to: from, body: msg.content.slice(0, 600) }).catch(() => {});
+  const calls = (msg && msg.tool_calls) || [];
+  if (!calls.length) {
+    if (msg && msg.content) await say(from, String(msg.content).slice(0, 600));
     else await sendCarte(from);
-    return;
+    return true;
   }
-  let args = {};
-  try { args = JSON.parse(call.function.arguments || '{}'); } catch (e) {}
-  const name = call.function.name;
-  console.log('concierge:', from, '->', name, JSON.stringify(args));
-
-  if (name === 'montrer_plat' && byId[args.dish_id]) {
-    await sendDishCard(from, byId[args.dish_id]);
-  } else if (name === 'envoyer_lien_commande') {
-    await sendMenuButton(from, '🛒 Pour commander : ouvrez le menu, composez votre panier et *envoyez-le moi* — je vous guide ensuite pour le retrait et le paiement 😊');
-  } else if (name === 'parler_a_humain') {
-    await whapi('/messages/text', { to: from, body: 'Je transmets tout de suite à l’équipe, on revient vers vous très vite 🙏\nBesoin urgent ? Appelez-nous au 05 57 95 54 39.' }).catch(() => {});
-    if (TEAM_WHATSAPP) await whapi('/messages/text', { to: TEAM_WHATSAPP, body: `🔔 *Message client à traiter*\n_Tin nhắn khách cần xử lý_\n\n👤 +${from}\n« ${text.slice(0, 300)} »${args.resume ? '\n📝 ' + args.resume : ''}` }).catch(() => {});
-  } else if (name === 'repondre') {
-    await whapi('/messages/text', { to: from, body: (args.message || 'Coucou 👋 Une petite faim ? Dites-moi ce qui vous ferait plaisir 🍜').slice(0, 600) }).catch(() => {});
-  } else { // montrer_carte + repli
-    await sendCarte(from);
+  const parsed = calls.map(c => {
+    let args = {};
+    try { args = JSON.parse(c.function.arguments || '{}') || {}; } catch (e) {}
+    return { name: c.function.name, args };
+  });
+  // un relais à l'équipe passe seul ; sinon deux actions au plus (« la photo du bo bún et vos horaires »)
+  const human = parsed.find(c => c.name === 'parler_a_humain');
+  for (const { name, args } of human ? [human] : parsed.slice(0, 2)) {
+    console.log('concierge:', from, '->', name);
+    if (name === 'montrer_plat' && byId[args.dish_id]) {
+      const dish = byId[args.dish_id];
+      remember(from, 'assistant', `Voici notre ${dish.name} 🍜`);
+      await sendDishCard(from, dish);
+    } else if (name === 'envoyer_lien_commande') {
+      const body = '🛒 Pour commander : ouvrez le menu, composez votre panier et *envoyez-le moi* — je vous guide ensuite pour le retrait et le paiement 😊';
+      remember(from, 'assistant', body);
+      await sendMenuButton(from, body);
+    } else if (name === 'suivre_commande') {
+      await sendOrderStatus(from, text);
+    } else if (name === 'renvoyer_paiement' && unpaidLink(from)) {
+      const pay = unpaidLink(from);
+      const body = `Voici votre lien de paiement sécurisé — *${pay.eur} €* 🙌`;
+      remember(from, 'assistant', body);
+      await sendPayLink(from, body, pay);
+    } else if (name === 'parler_a_humain') {
+      await handToTeam(from, text, args.resume);
+    } else if (name === 'repondre') {
+      await say(from, String(args.message || 'Coucou 👋 Une petite faim ? Dites-moi ce qui vous ferait plaisir 🍜').slice(0, 600));
+    } else { // montrer_carte + repli
+      remember(from, 'assistant', 'Voici notre menu 🍜');
+      await sendCarte(from);
+    }
   }
+  return !human;
 }
 
 /* ---------- Webhook Whapi entrant : véhicule puis bouton « Je suis garé » ---------- */
@@ -1069,7 +1213,13 @@ async function handleWhapiBody(body) {
   const messages = (body && body.messages) || (body && body.message ? [body.message] : []);
   console.log('whapi in:', JSON.stringify(body).slice(0, 1200));
   for (const m of messages) {
-    if (!m || m.from_me) continue;
+    if (!m) continue;
+    if (m.from_me) {
+      // réponse écrite par l'équipe (téléphone ou WhatsApp Web, pas l'API) après un relais : l'assistant lui laisse la main
+      const c = chats.get(String(m.chat_id || '').replace(/\D/g, ''));
+      if (c && c.handoffAt > Date.now() - CHAT_TTL && m.source && m.source !== 'api') c.pausedUntil = Date.now() + TEAM_PAUSE;
+      continue;
+    }
     const from = String(m.from || m.chat_id || m.sender || '').replace(/\D/g, '');
     if (!from) continue;
 
@@ -1089,22 +1239,29 @@ async function handleWhapiBody(body) {
       const cents = lines ? lines.reduce((s, l) => s + l.cents * l.qty, 0) : totalCents;
       const count = lines ? lines.reduce((s, l) => s + l.qty, 0) : nMsg;
       const eurTxt = (cents / 100).toFixed(2).replace('.', ',');
-      if (cents > 0) pendingCart.set(from, { lines, cents, count, at: Date.now(), mode: null });
+      const cart = { lines, cents, count, at: Date.now(), mode: null };
+      if (cents > 0) pendingCart.set(from, cart);
+      chatOf(from).pay = null;
+      remember(from, 'user', 'Voici mon panier : ' + (lines ? lines.map(l => `${l.qty}× ${l.name}`).join(', ') : `${count} article(s)`));
       const detail = lines ? '\n' + lines.map(l => `• ${l.qty}× ${l.name}`).join('\n') : '';
       const body = `🛒 Panier bien reçu — *${count} article${count > 1 ? 's' : ''} · ${eurTxt} €*${detail}\n\nComment souhaitez-vous récupérer votre commande ?`;
-      try {
-        await whapi('/messages/interactive', {
-          to: from, type: 'button',
-          body: { text: body },
-          footer: { text: 'Paiement en ligne · retrait au 200 bis rue Malbec' },
-          action: { buttons: [
-            { type: 'quick_reply', title: '🥡 À emporter', id: 'cart_emporter' },
-            { type: 'quick_reply', title: '🚗 Drive', id: 'cart_drive' }
-          ] }
-        });
-      } catch (e) {
-        await whapi('/messages/text', { to: from, body: body + '\nRépondez « emporter » ou « drive ».' }).catch(() => {});
-      }
+      const askMode = async body => {
+        try {
+          await whapi('/messages/interactive', {
+            to: from, type: 'button',
+            body: { text: body },
+            footer: { text: 'Paiement en ligne · retrait au 200 bis rue Malbec' },
+            action: { buttons: [
+              { type: 'quick_reply', title: '🥡 À emporter', id: 'cart_emporter' },
+              { type: 'quick_reply', title: '🚗 Drive', id: 'cart_drive' }
+            ] }
+          });
+        } catch (e) {
+          await whapi('/messages/text', { to: from, body: body + '\nRépondez « emporter » ou « drive ».' }).catch(() => {});
+        }
+      };
+      cart.ask = () => askMode(`🛒 Votre panier vous attend (${eurTxt} €). À emporter ou en Drive ?`);
+      await askMode(body);
       if (TEAM_WHATSAPP) await whapi('/messages/text', { to: TEAM_WHATSAPP, body: `🛒 Panier WhatsApp de +${from} (${count} art. · ${eurTxt} €)${lines ? ' :\n' + lines.map(l => `${l.qty}× ${l.name}`).join('\n') : ''}` }).catch(() => {});
       continue;
     }
@@ -1112,6 +1269,13 @@ async function handleWhapiBody(body) {
     const btn = extractButton(m);
     const text = (m.text && m.text.body ? String(m.text.body) : (typeof m.body === 'string' ? m.body : '')).trim();
     const now = Date.now();
+
+    // Allergie ou réclamation : toujours à l'équipe, même au milieu d'un panier ou d'un Drive
+    if (settings.chatbot && text && !btn && (ALLERGY.test(text) || COMPLAINT.test(text))) {
+      remember(from, 'user', text.slice(0, 500));
+      await handToTeam(from, text, '', ALLERGY.test(text));
+      continue;
+    }
 
     // 0bis) Étapes d'un panier WhatsApp : mode de retrait -> upsell -> paiement Stripe
     // (Whapi renvoie parfois l'id du bouton comme "ButtonsV3:0/1" -> on détecte aussi par titre/index)
@@ -1171,16 +1335,10 @@ async function handleWhapiBody(body) {
             const body = `🍜 Votre commande — *${eurTxt} €* (${mode === 'drive' ? 'Drive' : 'À emporter'})${extras ? '\n➕ ' + extras : ''}\n`
               + `Paiement sécurisé Stripe · vous recevrez votre code de retrait ici même 🙌`
               + (mode === 'drive' ? '\n🚗 Après paiement, décrivez votre véhicule.' : '');
-            try {
-              await whapi('/messages/interactive', {
-                to: from, type: 'button',
-                body: { text: body },
-                footer: { text: 'Mademoiselle Bobùn' },
-                action: { buttons: [{ type: 'url', title: `💳 Payer ${eurTxt} €`, id: 'pay', url: co.url }] }
-              });
-            } catch (e2) {
-              await whapi('/messages/text', { to: from, body: `${body}\n👉 ${co.url}` }).catch(() => {});
-            }
+            const pay = { url: co.url, eur: eurTxt, code: co.code };
+            chatOf(from).pay = pay;
+            remember(from, 'assistant', `Je vous ai envoyé le lien de paiement de votre commande (${eurTxt} €).`);
+            await sendPayLink(from, body, pay);
           } else {
             await whapi('/messages/text', { to: from, body: `Commandez et payez ici 👉 ${SITE()}` }).catch(() => {});
           }
@@ -1190,14 +1348,20 @@ async function handleWhapiBody(body) {
         }
       };
 
+      // une question ou un long message ne vaut jamais réponse à l'étape : le concierge répond, puis l'étape est reproposée
+      const answersStep = btn || (text.length <= 60 && !isQuestion(text));
+      pc.at = now;
+
+      if (!answersStep) { /* -> concierge */ }
+
       // Étape 1 : mode de retrait -> upsell nems
-      if (!pc.mode) {
+      else if (!pc.mode) {
         const mode = (/drive|voiture|gar[ée]/.test(bid + ' ' + bt) || bid.endsWith(':1')) ? 'drive'
           : (/emporter/.test(bid + ' ' + bt) || bid.endsWith(':0')) ? 'emporter' : null;
         if (mode) {
           pc.mode = mode; pc.at = now; pc.extras = [];
           const eurTxt = (pc.cents / 100).toFixed(2).replace('.', ',');
-          try {
+          pc.ask = async () => { try {
             await whapi('/messages/interactive', {
               to: from, type: 'button',
               body: { text: '🥟 Un petit plus ? Nos *nems maison* sont notre best-seller — on en ajoute 2 pour *+3 €* ?' },
@@ -1208,7 +1372,8 @@ async function handleWhapiBody(body) {
             });
           } catch (e) {
             await whapi('/messages/text', { to: from, body: 'Un petit plus ? Répondez « nems » pour ajouter 2 nems (+3 €), ou « continuer ».' }).catch(() => {});
-          }
+          } };
+          await pc.ask();
           continue;
         }
         // input non reconnu -> laisse le concierge répondre (le panier reste en attente)
@@ -1225,26 +1390,32 @@ async function handleWhapiBody(body) {
           // repli par nom (réponse texte ou titre de ligne)
           const hit = drinksList().find(d => bt.includes(d.name.toLowerCase()));
           if (hit) drinkId = hit.id;
-          else if (/non|merci|payer|continuer/.test(bt)) drinkId = 'none';
+          else if (/\b(?:non|merci|payer|continuer|sans)\b/.test(bt)) drinkId = 'none';
         }
-        if (drinkId === null) continue; // message non lié -> on attend
-        if (drinkId !== 'none') {
-          const d = catItem(drinkId);
-          if (d && !d.sup) (pc.extras || (pc.extras = [])).push({ name: d.name, cents: d.amount });
+        if (drinkId !== null) {
+          if (drinkId !== 'none') {
+            const d = catItem(drinkId);
+            if (d && !d.sup) (pc.extras || (pc.extras = [])).push({ name: d.name, cents: d.amount });
+          }
+          await goCheckout();
+          continue;
         }
-        await goCheckout();
-        continue;
+        if (btn) continue;
+        // texte non lié -> concierge
       }
 
       // Étape 2 : réponse à l'upsell nems -> upsell boisson (puis paiement si pas de boissons)
-      else if (btn || /nems|payer|oui|non|continuer/.test(bt)) {
-        const addNems = /up_nems|nems|oui/.test(bid + ' ' + bt) || bid.endsWith(':0');
+      else if (btn || /\b(?:nems?|payer|oui|non|pas|sans|continuer)\b/.test(bt)) {
+        // en texte libre, un refus l'emporte (« non merci, pas de nems » n'ajoute rien)
+        const refused = !btn && /\b(?:non|pas|sans|continuer|payer)\b/.test(bt);
+        const addNems = !refused && (/up_nems|\bnems?\b|\boui\b/.test(bid + ' ' + bt) || bid.endsWith(':0'));
         if (addNems) {
           const n = catItem('sup_nems');
           (pc.extras || (pc.extras = [])).push({ name: (n && n.name) || 'Supplément 2 nems', cents: (n && n.amount) || 300 });
         }
         pc.at = now;
         pc.drinkStage = true;
+        pc.ask = sendDrinkUpsell;
         const sent = await sendDrinkUpsell();
         if (!sent) await goCheckout(); // pas de boissons au menu -> paiement direct
         continue;
@@ -1280,7 +1451,8 @@ async function handleWhapiBody(body) {
 
     // 2) le client donne la description de son véhicule (commande Drive en attente) → bouton « garé »
     const av = awaitingVehicle.get(from);
-    if (av && av.until > now) {
+    const question = settings.chatbot && isQuestion(text);
+    if (av && av.until > now && !question) {
       const order = orders.find(o => o.sessionId === av.sessionId);
       if (order) await sendParkButton(order, from, text.slice(0, 120));
       continue;
@@ -1296,7 +1468,7 @@ async function handleWhapiBody(body) {
     }
 
     // 4) déjà garé, le client précise/màj son véhicule
-    if (ap && ap.until > now) {
+    if (ap && ap.until > now && !question) {
       ap.vehicle = text.slice(0, 120);
       const order = orders.find(o => o.sessionId === ap.sessionId);
       if (order && order.drive) markDrive(order, ap.vehicle);
@@ -1305,7 +1477,12 @@ async function handleWhapiBody(body) {
 
     // ---- sinon : Concierge IA ----
     if (!settings.chatbot) { console.log('concierge désactivé, message ignoré:', from); continue; }
-    await conciergeReply(from, text).catch(e => console.error('concierge:', e.message));
+    if (chatOf(from).pausedUntil > now) { remember(from, 'user', text.slice(0, 500)); console.log('concierge en pause, l’équipe répond:', from); continue; }
+    const cart = pendingCart.get(from);
+    const ask = cart && cart.ask;
+    const answered = await conciergeReply(from, text).catch(e => console.error('concierge:', e.message));
+    // panier en cours : on repropose l'étape, sauf si le client a avancé entre-temps ou si l'équipe prend le relais
+    if (answered && ask && pendingCart.get(from) === cart && cart.ask === ask) await ask();
   }
 }
 
