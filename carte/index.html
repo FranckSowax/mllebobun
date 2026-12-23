@@ -375,6 +375,18 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* ---------- FOOTER ---------- */
 
+/* ---------- près de chez vous ---------- */
+#proche { position: relative; max-width: 760px; margin: 0 auto; padding: 14vh 6vw 10vh; }
+#proche h2 { font-weight: 900; font-size: clamp(1.6rem, 4.4vw, 2.6rem); line-height: 1.12; margin: 12px 0 18px; }
+#proche p { font-weight: 300; line-height: 1.65; }
+#proche .eyebrow { font-weight: 400; }
+#proche a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.proche-faq { margin: 28px 0; border-top: 1px solid rgba(244, 237, 224, .16); }
+.proche-faq details { border-bottom: 1px solid rgba(244, 237, 224, .16); }
+.proche-faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; }
+.proche-faq details p { padding: 0 0 18px; color: rgba(244, 237, 224, .82); }
+.proche-liens { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+
 #footer {
   padding: 10vh 0 6vh;
   text-align: center;
@@ -584,11 +596,18 @@ img { display: block; max-width: 100%; height: auto; }
   {
     "@context": "https://schema.org",
     "@type": "Restaurant",
+    "@id": "https://www.mademoisellebobun.com/#restaurant",
     "name": "Mademoiselle Bobùn",
+    "alternateName": "Mademoiselle Bo Bun",
+    "image": "https://www.mademoisellebobun.com/assets/plats/bobun-boeuf.jpg",
+    "priceRange": "6–18 €",
     "servesCuisine": "Vietnamienne",
     "address": { "@type": "PostalAddress", "streetAddress": "200 bis rue Malbec", "addressLocality": "Bordeaux", "postalCode": "33800", "addressCountry": "FR" },
     "telephone": "+33557955439",
-    "url": "https://www.mademoisellebobun.com",
+    "url": "https://www.mademoisellebobun.com/",
+    "geo": { "@type": "GeoCoordinates", "latitude": 44.8216885, "longitude": -0.5692148 },
+    "hasMap": "https://www.google.com/maps/search/?api=1&query=Mademoiselle+Bo+Bun+Bordeaux&query_place_id=ChIJY-Thhc4nVQ0RdcOl3I_WqVQ",
+    "areaServed": ["Nansouty", "Saint-Genès", "Malbec", "Belcier", "Gare Saint-Jean", "Barrière de Bègles"],
     "acceptsReservations": "False",
     "openingHoursSpecification": [
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "11:45", "closes": "15:00" },
@@ -1069,6 +1088,35 @@ img { display: block; max-width: 100%; height: auto; }
       </div>
     </section>
   </main>
+
+  <!-- PRÈS DE CHEZ VOUS : quartiers et questions pratiques -->
+  <section id="proche" aria-labelledby="proche-titre">
+    <p class="eyebrow">À EMPORTER · DRIVE · LIVRAISON</p>
+    <h2 id="proche-titre">Votre vietnamien à emporter, entre Nansouty et la gare Saint-Jean</h2>
+    <p>Notre cuisine est au <strong>200 bis rue Malbec, 33800 Bordeaux</strong>. On y vient à pied ou en voiture depuis Nansouty, Saint-Genès, Belcier, la gare Saint-Jean et la barrière de Bègles.</p>
+    <div class="proche-faq">
+      <details>
+        <summary>Comment commander un bo bún à emporter&nbsp;?</summary>
+        <p>Choisissez vos plats sur le site&nbsp;: <a href="/bobunbeef/">bo bún</a>, <a href="/loclac/">loc lac</a>, <a href="/padthai/">pad thai</a>, <a href="/entrees/">nems et entrées</a>. Vous payez en ligne et votre code de retrait arrive sur WhatsApp.</p>
+      </details>
+      <details>
+        <summary>Comment fonctionne le Drive&nbsp;?</summary>
+        <p>Choisissez «&nbsp;Drive&nbsp;» au moment de commander. WhatsApp vous demande la description de votre véhicule, et nous vous apportons la commande&nbsp;: vous restez en voiture.</p>
+      </details>
+      <details>
+        <summary>Livrez-vous à Bordeaux&nbsp;?</summary>
+        <p>Oui, par Uber Eats et Deliveroo, selon la zone desservie par chaque application.</p>
+      </details>
+      <details>
+        <summary>Y a-t-il des plats végétariens&nbsp;?</summary>
+        <p>Oui&nbsp;: le Bo Bún Veggie, le Loc Lac Veggie, et des nems, samoussas et rouleaux de printemps sans viande. En cas d'allergie, écrivez-nous avant de commander.</p>
+      </details>
+    </div>
+    <p class="proche-liens">
+      <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Mademoiselle+Bo+Bun+Bordeaux&amp;destination_place_id=ChIJY-Thhc4nVQ0RdcOl3I_WqVQ" target="_blank" rel="noopener">Itinéraire</a>
+      <a href="https://g.page/r/CXXDpdyP1qlUEBM/review" target="_blank" rel="noopener">Donner votre avis sur Google</a>
+    </p>
+  </section>
 
   <!-- FOOTER -->
   <footer id="footer">
