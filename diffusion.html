@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diffusion — Mademoiselle Bobùn</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A3%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --noir: #0B0805; --noir2: #151009; --ivoire: #F4EDE0; --caramel: #E8912D; --vert: #2ECC71; --rouge: #ff9d7a;
+      --doux: rgba(244,237,224,.66); --trait: rgba(244,237,224,.14);
+      --mono: 'IBM Plex Mono', monospace; --sans: 'Be Vietnam Pro', sans-serif;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { background: var(--noir); color: var(--ivoire); font-family: var(--sans); min-height: 100vh; padding: 30px clamp(14px, 3vw, 44px) 80px; }
+    :focus-visible { outline: 2px solid var(--caramel); outline-offset: 3px; border-radius: 4px; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    .page { max-width: 1240px; margin: 0 auto; }
+    .vn { display: block; font-size: .72rem; font-weight: 400; color: rgba(232,145,45,.8); }
+
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { font-weight: 900; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; }
+    .retour { color: var(--doux); font-size: .88rem; text-decoration: none; padding: 10px 0; }
+    .retour:hover { color: var(--caramel); }
+
+    .btn { border: 1px solid rgba(244,237,224,.3); background: transparent; border-radius: 999px; padding: 10px 18px; min-height: 44px; font-size: .88rem; cursor: pointer; text-decoration: none; color: var(--ivoire); display: inline-flex; align-items: center; justify-content: center; }
+    .btn:hover { border-color: var(--caramel); color: var(--caramel); }
+    .btn.plein { background: var(--caramel); border-color: var(--caramel); color: var(--noir); font-weight: 600; }
+    .btn.plein:hover { background: #f5a848; color: var(--noir); }
+    .btn.danger { color: var(--rouge); border-color: rgba(255,157,122,.45); }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* canaux */
+    .canaux { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--trait); border-radius: 14px; margin-bottom: 20px; background: var(--noir2); }
+    .canal { padding: 16px 20px; }
+    .canal + .canal { border-left: 1px solid var(--trait); }
+    .canal h2 { font-size: .95rem; font-weight: 600; margin-bottom: 4px; }
+    .canal p { font-size: .84rem; color: var(--doux); line-height: 1.5; }
+    .canal .ok { color: var(--vert); } .canal .ko { color: var(--rouge); }
+    .canal select { width: 100%; margin-top: 8px; }
+    select, input[type=text], input[type=datetime-local], textarea {
+      background: rgba(244,237,224,.06); border: 1px solid rgba(244,237,224,.24); border-radius: 10px; padding: 10px 12px; font-size: .92rem; min-height: 44px; color-scheme: dark;
+    }
+    select option { background: var(--noir2); }
+
+    /* dépôt */
+    .depot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; border: 1px dashed rgba(232,145,45,.55); border-radius: 14px; padding: 18px 20px; margin-bottom: 26px; }
+    .depot.survol { background: rgba(232,145,45,.12); }
+    .depot p { font-size: .9rem; } .depot small { display: block; color: var(--doux); font-size: .82rem; margin-top: 3px; }
+    .depot .etat-envoi { flex-basis: 100%; white-space: pre-line; }
+
+    /* filtres */
+    .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filtre { border: 1px solid var(--trait); background: var(--noir2); border-radius: 12px; padding: 10px 16px; min-height: 44px; font-size: .88rem; cursor: pointer; color: var(--doux); }
+    .filtre[aria-pressed=true] { background: var(--caramel); border-color: var(--caramel); color: var(--noir); font-weight: 600; }
+
+    /* publications */
+    .liste { display: grid; gap: 18px; }
+    .pub { display: grid; grid-template-columns: 250px 1fr; background: var(--noir2); border: 1px solid var(--trait); border-radius: 16px; overflow: hidden; }
+    .media { background: #0F0B07; display: flex; align-items: flex-start; justify-content: center; min-height: 250px; }
+    .media img, .media video { width: 100%; max-height: 460px; object-fit: contain; display: block; }
+    .corps { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .tete { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+    .tete h3 { font-size: 1.05rem; font-weight: 600; overflow-wrap: anywhere; }
+    .tete input { flex: 1; min-width: 180px; font-weight: 600; }
+    .sous { font-size: .8rem; color: var(--doux); margin-top: 3px; }
+    .puce { font-size: .78rem; padding: 5px 12px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .puce.a_valider { color: var(--caramel); } .puce.programmee { color: #8dbdff; } .puce.en_cours { color: var(--ivoire); }
+    .puce.publiee { color: var(--vert); } .puce.echec { color: var(--rouge); }
+    fieldset { border: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+    legend, .champ > span { font-size: .8rem; color: var(--doux); margin-bottom: 6px; display: block; }
+    .coche { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--trait); border-radius: 10px; padding: 8px 14px; min-height: 44px; font-size: .88rem; cursor: pointer; }
+    .coche:has(input:checked) { border-color: var(--caramel); }
+    .coche:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+    .coche input { accent-color: var(--caramel); width: 17px; height: 17px; }
+    .champ { display: block; } .champ textarea { width: 100%; resize: vertical; line-height: 1.5; font-weight: 300; }
+    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .texte { white-space: pre-line; font-weight: 300; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; max-width: 70ch; }
+    .resultats { list-style: none; display: grid; gap: 5px; font-size: .86rem; }
+    .resultats .ok { color: var(--vert); } .resultats .ko, .erreur { color: var(--rouge); }
+    .erreur { font-size: .88rem; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: auto; }
+    .actions .champ { margin-right: auto; }
+    .plus { border-top: 1px solid var(--trait); padding-top: 12px; display: flex; gap: 8px 18px; flex-wrap: wrap; }
+    .lien { background: none; border: 0; color: var(--doux); text-decoration: underline; text-underline-offset: 3px; font-size: .84rem; cursor: pointer; padding: 6px 0; }
+    .lien:hover { color: var(--caramel); }
+    .vide { padding: 50px 20px; text-align: center; color: var(--doux); border: 1px solid var(--trait); border-radius: 14px; line-height: 1.6; }
+
+    dialog { margin: auto; background: var(--noir2); color: var(--ivoire); border: 1px solid rgba(244,237,224,.25); border-radius: 16px; padding: 24px; width: min(440px, 92vw); }
+    dialog::backdrop { background: rgba(0,0,0,.7); }
+    dialog h2 { font-size: 1.15rem; margin-bottom: 10px; } dialog p { font-size: .92rem; line-height: 1.55; color: var(--doux); }
+    dialog div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+    #avis { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ivoire); color: var(--noir); padding: 12px 20px; border-radius: 12px; font-size: .9rem; max-width: 92vw; z-index: 20; }
+    #login { max-width: 360px; margin: 18vh auto 0; display: grid; gap: 14px; text-align: center; }
+    #login input { text-align: center; }
+
+    @media (max-width: 820px) {
+      .canaux { grid-template-columns: 1fr; } .canal + .canal { border-left: 0; border-top: 1px solid var(--trait); }
+      .pub { grid-template-columns: 1fr; } .media img, .media video { max-height: 380px; }
+      .deux { grid-template-columns: 1fr; }
+      .actions .btn, .actions .champ, .actions .champ input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <form id="login" hidden>
+    <h1>Diffusion</h1>
+    <label for="cle">Clé d’accès du dashboard</label>
+    <input id="cle" type="password" autocomplete="current-password">
+    <button class="btn plein">Entrer</button>
+    <p class="erreur" id="login-err" role="alert"></p>
+  </form>
+
+  <main id="app" hidden>
+    <header>
+      <div><h1>Diffusion<span class="vn">Đăng bài</span></h1></div>
+      <a class="retour" href="/dashboard">← Commandes</a>
+    </header>
+
+    <section class="canaux" aria-label="Canaux de publication">
+      <div class="canal"><h2>Statut WhatsApp</h2><p id="c-statut">Vérification…</p></div>
+      <div class="canal"><h2><label for="chaine">Chaîne WhatsApp</label></h2><p id="c-chaine">Vérification…</p><select id="chaine" hidden></select></div>
+      <div class="canal"><h2>Fiche Google</h2><p id="c-google">Vérification…</p></div>
+    </section>
+
+    <section class="depot" id="depot">
+      <p>Déposez ici vos visuels et vidéos<small>Photo JPEG ou PNG, 5 Mo au plus. Vidéo MP4, 16 Mo au plus. Rien ne part sans votre validation.</small></p>
+      <button class="btn" id="choisir">Choisir des fichiers</button>
+      <input type="file" id="fichiers" accept="image/jpeg,image/png,video/mp4" multiple hidden>
+      <p class="etat-envoi" id="etat-envoi" role="status" hidden></p>
+    </section>
+
+    <nav class="filtres" id="filtres" aria-label="Filtrer les publications"></nav>
+    <section class="liste" id="liste"></section>
+  </main>
+</div>
+
+<dialog id="dlg"><h2 id="dlg-t"></h2><p id="dlg-p"></p><div><button class="btn" id="dlg-non">Annuler</button><button class="btn plein" id="dlg-oui"></button></div></dialog>
+<p id="avis" role="status" hidden></p>
+
+<script>
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const NOMS = { statut: 'Statut WhatsApp', chaine: 'Chaîne WhatsApp', google: 'Fiche Google' };
+  const SUR = { statut: 'le statut WhatsApp', chaine: 'la chaîne WhatsApp', google: 'la fiche Google' };
+  const ETATS = { a_valider: 'À valider', programmee: 'Programmée', en_cours: 'Envoi en cours', publiee: 'Publiée', echec: 'À reprendre' };
+  const FILTRES = [['a_valider', 'À valider', ['a_valider', 'echec']], ['programmee', 'Programmées', ['programmee', 'en_cours']], ['publiee', 'Publiées', ['publiee']]];
+  let KEY = localStorage.getItem('bobun_dash_key') || '';
+  let data = null, canaux = null, filtre = 'a_valider';
+  const modifs = new Map(); // id → champs modifiés, pas encore enregistrés
+
+  async function api(chemin, corps) {
+    const r = await fetch('/api/diffusion' + chemin, {
+      method: corps === undefined ? 'GET' : 'POST',
+      headers: { 'x-dash-key': KEY, ...(corps === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: corps === undefined ? undefined : JSON.stringify(corps)
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Erreur ' + r.status), { status: r.status });
+    return j;
+  }
+
+  let minuterie;
+  function avis(t) {
+    $('#avis').textContent = t; $('#avis').hidden = false;
+    clearTimeout(minuterie); minuterie = setTimeout(() => { $('#avis').hidden = true; }, 5000);
+  }
+  function confirmer(titre, texte, oui) {
+    $('#dlg-t').textContent = titre; $('#dlg-p').textContent = texte; $('#dlg-oui').textContent = oui;
+    $('#dlg').returnValue = '';
+    $('#dlg').showModal(); $('#dlg-non').focus();
+    return new Promise(res => $('#dlg').addEventListener('close', () => res($('#dlg').returnValue === 'oui'), { once: true }));
+  }
+  $('#dlg-oui').addEventListener('click', () => $('#dlg').close('oui'));
+  $('#dlg-non').addEventListener('click', () => $('#dlg').close(''));
+
+  // les dates sont toujours affichées et saisies à l'heure de Paris
+  const dateFr = s => { // « 2027-01-04T11:00 »
+    const d = new Date(s + ':00Z');
+    return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) + ' à ' + s.slice(11).replace(':', 'h');
+  };
+  const isoFr = s => new Date(s).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+  /* ---------- Canaux ---------- */
+  function dessinerCanaux() {
+    const g = $('#c-google');
+    g.innerHTML = data.google ? '<span class="ok">Connectée</span> · photos seulement'
+      : 'Pas encore connectée. En attendant, chaque carte propose le texte et la photo à publier à la main.';
+    if (!canaux) return;
+    const wa = canaux.whatsapp;
+    $('#c-statut').innerHTML = wa.ok ? '<span class="ok">Connecté</span> · visible 24 heures' : `<span class="ko">Non connecté</span> (${esc(wa.statut)})`;
+    const l = canaux.chaines, sel = $('#chaine'), id = data.reglages.chaine_id;
+    const c = l.find(x => x.id === id);
+    sel.hidden = !l.length;
+    sel.innerHTML = '<option value="">Choisir la chaîne…</option>' + l.map(x => `<option value="${esc(x.id)}"${x.id === id ? ' selected' : ''}>${esc(x.nom)}</option>`).join('');
+    $('#c-chaine').innerHTML = !wa.ok ? '<span class="ko">Indisponible</span> tant que WhatsApp n’est pas connecté'
+      : canaux.erreur_chaines ? `<span class="ko">Liste indisponible</span> (${esc(canaux.erreur_chaines)})`
+      : c ? `<span class="ok">Connectée</span>${c.abonnes != null ? ` · ${c.abonnes} abonné${c.abonnes > 1 ? 's' : ''}` : ''}`
+      : l.length ? 'Choisissez celle du restaurant.' : 'Aucune chaîne sur ce numéro. Créez-la dans WhatsApp, onglet Actus, puis rechargez la page.';
+  }
+  $('#chaine').addEventListener('change', async e => {
+    try { data.reglages = await api('/reglages', { chaine_id: e.target.value }); avis('Chaîne enregistrée.'); }
+    catch (err) { avis(err.message); }
+    dessiner();
+  });
+
+  /* ---------- Publications ---------- */
+  const valeur = (p, k) => (modifs.get(p.id) || {})[k] !== undefined ? modifs.get(p.id)[k] : p[k];
+  const manqueGoogle = p => p.genre === 'image' && !data.google && !(p.resultats.google && p.resultats.google.ok);
+
+  function carte(p) {
+    const edition = p.etat === 'a_valider' || p.etat === 'echec';
+    const c = valeur(p, 'canaux');
+    const media = p.genre === 'video'
+      ? `<video src="${p.url}#t=0.5" controls preload="metadata" playsinline></video>`
+      : `<img src="${p.url}" alt="${esc(p.titre)}" loading="lazy">`;
+    const res = Object.keys(NOMS).filter(k => p.resultats[k]).map(k => {
+      const r = p.resultats[k];
+      return r.ok ? `<li class="ok">✓ ${NOMS[k]}, le ${isoFr(r.at)}${r.manuel ? ' (à la main)' : ''}</li>` : `<li class="ko">✕ ${NOMS[k]} : ${esc(r.erreur)}</li>`;
+    }).join('');
+    const coche = (k, bloque, note) => {
+      const fait = p.resultats[k] && p.resultats[k].ok;
+      return `<label class="coche"><input type="checkbox" data-canal="${k}"${c[k] ? ' checked' : ''}${bloque || fait ? ' disabled' : ''}>${NOMS[k]}${fait ? ' (parti)' : note ? ` (${note})` : ''}</label>`;
+    };
+    const google = p.genre === 'image';
+    let h = `<article class="pub" data-id="${p.id}"><div class="media">${media}</div><div class="corps">
+      <div class="tete">${edition ? `<input type="text" data-champ="titre" aria-label="Titre (interne)" maxlength="100" value="${esc(valeur(p, 'titre'))}">` : `<h3>${esc(p.titre)}</h3>`}
+        <span class="puce ${p.etat}">${ETATS[p.etat]}</span></div>
+      <p class="sous">${p.genre === 'video' ? 'Vidéo' : 'Photo'} ${p.source === 'agent' ? 'reçue de l’agent marketing' : 'ajoutée à la main'}, le ${isoFr(p.recu_le)}<span data-duree></span></p>`;
+    if (p.erreur) h += `<p class="erreur">${esc(p.erreur)}</p>`;
+    if (res) h += `<ul class="resultats">${res}</ul>`;
+    if (edition) {
+      h += `<fieldset><legend>Publier sur</legend>${coche('statut')}${coche('chaine', !data.reglages.chaine_id && !c.chaine, data.reglages.chaine_id ? '' : 'à choisir en haut')}${coche('google', p.genre === 'video' || (!data.google && !c.google), p.genre === 'video' ? 'photos seulement' : data.google ? '' : 'à la main')}</fieldset>
+        <div class="${google ? 'deux' : ''}">
+          <label class="champ"><span>Texte WhatsApp</span><textarea data-champ="texte" rows="8" maxlength="1000">${esc(valeur(p, 'texte'))}</textarea></label>
+          ${google ? `<label class="champ"><span>Texte Google (sans numéro de téléphone)</span><textarea data-champ="texte_google" rows="8" maxlength="1500">${esc(valeur(p, 'texte_google'))}</textarea></label>` : ''}
+        </div>
+        <div class="actions"><label class="champ"><span>Date et heure de Paris</span><input type="datetime-local" data-champ="date_paris" value="${esc(valeur(p, 'date_paris'))}"></label>
+          <button class="btn" data-act="publier">Publier maintenant</button><button class="btn plein" data-act="programmer">Valider et programmer</button></div>`;
+    } else {
+      if (p.etat === 'programmee') h += `<p>Départ ${dateFr(p.date_paris)} sur ${Object.keys(NOMS).filter(k => p.canaux[k]).map(k => SUR[k]).join(', ')}.</p>`;
+      h += `<p class="texte">${esc(p.texte)}</p>`;
+      if (p.etat === 'programmee') h += '<div class="actions"><button class="btn" data-act="retirer">Retirer du calendrier</button></div>';
+    }
+    const plus = [];
+    if (data.apercu && edition) plus.push('<button class="lien" data-act="apercu">Recevoir un aperçu sur le WhatsApp de l’équipe</button>');
+    if (manqueGoogle(p)) plus.push('<button class="lien" data-act="copier">Copier le texte Google</button>',
+      `<a class="lien" href="${p.url}" download="${esc(p.titre)}">Télécharger la photo</a>`,
+      '<a class="lien" href="https://business.google.com/" target="_blank" rel="noopener">Ouvrir la fiche Google ↗</a>',
+      '<button class="lien" data-act="google-fait">Marquer comme publié sur Google</button>');
+    if (p.etat !== 'en_cours') plus.push('<button class="lien" data-act="supprimer">Supprimer</button>');
+    if (plus.length) h += `<div class="plus">${plus.join('')}</div>`;
+    return h + '</div></article>';
+  }
+
+  function dessiner() {
+    dessinerCanaux();
+    $('#filtres').innerHTML = FILTRES.map(([k, nom, etats]) =>
+      `<button class="filtre" data-filtre="${k}" aria-pressed="${k === filtre}">${nom} (${data.publications.filter(p => etats.includes(p.etat)).length})</button>`).join('');
+    const etats = FILTRES.find(f => f[0] === filtre)[2];
+    const l = data.publications.filter(p => etats.includes(p.etat));
+    if (filtre !== 'publiee') l.sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
+    $('#liste').innerHTML = l.map(carte).join('') || `<p class="vide">${{
+      a_valider: 'Rien à valider.<br>Les visuels de l’agent marketing et ceux que vous déposez apparaissent ici.',
+      programmee: 'Aucune publication programmée.', publiee: 'Aucune publication pour l’instant.' }[filtre]}</p>`;
+    document.querySelectorAll('.pub video').forEach(v => v.addEventListener('loadedmetadata', () => {
+      const s = v.closest('.pub').querySelector('[data-duree]');
+      s.textContent = ` · ${Math.round(v.duration)} s` + (v.duration > 60 ? ', au-delà de 60 s le statut peut être coupé' : '');
+    }));
+  }
+  $('#filtres').addEventListener('click', e => {
+    const b = e.target.closest('[data-filtre]');
+    if (b) { filtre = b.dataset.filtre; dessiner(); }
+  });
+
+  function noter(e) {
+    const el = e.target, art = el.closest('.pub');
+    if (!art) return;
+    const p = data.publications.find(x => x.id === art.dataset.id);
+    const m = modifs.get(p.id) || {};
+    if (el.dataset.canal) m.canaux = { ...valeur(p, 'canaux'), [el.dataset.canal]: el.checked };
+    else if (el.dataset.champ) m[el.dataset.champ] = el.value;
+    else return;
+    modifs.set(p.id, m);
+  }
+  $('#liste').addEventListener('input', noter);
+  // enregistrement dès que l'on quitte un champ
+  $('#liste').addEventListener('change', e => {
+    noter(e);
+    const art = e.target.closest('.pub');
+    if (art) enregistrer(art.dataset.id).catch(err => avis(err.message));
+  });
+  async function enregistrer(id) {
+    const m = modifs.get(id);
+    if (!m) return;
+    const { date_paris, ...corps } = m;
+    if (date_paris !== undefined) corps.date = date_paris;
+    const p = await api('/' + id, corps);
+    if (modifs.get(id) === m) modifs.delete(id);
+    const i = data.publications.findIndex(x => x.id === id);
+    if (i >= 0) data.publications[i] = p;
+  }
+
+  $('#liste').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const id = b.closest('.pub').dataset.id, act = b.dataset.act;
+    b.disabled = true;
+    try {
+      await enregistrer(id);
+      const p = data.publications.find(x => x.id === id);
+      const vers = Object.keys(NOMS).filter(k => p.canaux[k] && !(p.resultats[k] && p.resultats[k].ok)).map(k => SUR[k]).join(', ');
+      if (act === 'copier' && !p.texte_google) { avis('Le texte Google est vide.'); return; }
+      if (act === 'copier') { await navigator.clipboard.writeText(p.texte_google); avis('Texte copié.'); return; }
+      if (act === 'publier' && !(vers && await confirmer('Publier maintenant ?', `« ${p.titre} » part tout de suite sur ${vers}. Vos clients la verront.`, 'Publier'))) {
+        if (!vers) avis('Choisissez au moins un canal.');
+        return;
+      }
+      if (act === 'supprimer' && !await confirmer('Supprimer cette publication ?', 'Le fichier et le texte sont effacés de cette page. Ce qui est déjà publié reste en ligne.', 'Supprimer')) return;
+      await api(`/${id}/${act}`, {});
+      avis({ publier: 'Envoi lancé.', programmer: 'Publication programmée.', retirer: 'Retirée du calendrier.', apercu: 'Aperçu envoyé à l’équipe.', supprimer: 'Supprimée.', 'google-fait': 'C’est noté.' }[act]);
+      if (act === 'publier') filtre = 'programmee';
+      await charger();
+    } catch (err) { avis(err.message); }
+    finally { b.disabled = false; }
+  });
+
+  /* ---------- Dépôt ---------- */
+  async function deposer(fichiers) {
+    const lignes = [];
+    const z = $('#etat-envoi');
+    z.hidden = false;
+    for (const f of fichiers) {
+      z.textContent = [...lignes, `Envoi de ${f.name}…`].join('\n');
+      try {
+        const r = await fetch('/api/diffusion/medias?titre=' + encodeURIComponent(f.name.replace(/\.[^.]+$/, '')), {
+          method: 'POST', headers: { 'x-dash-key': KEY, 'Content-Type': 'application/octet-stream' }, body: f
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'erreur ' + r.status);
+        lignes.push(`✓ ${f.name}`);
+      } catch (e) { lignes.push(`✕ ${f.name} : ${e.message}`); }
+    }
+    z.textContent = lignes.join('\n');
+    filtre = 'a_valider';
+    await charger();
+  }
+  $('#choisir').addEventListener('click', () => $('#fichiers').click());
+  $('#fichiers').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) deposer(l); });
+  const zone = $('#depot');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('survol'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('survol'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('survol'); if (e.dataTransfer.files.length) deposer([...e.dataTransfer.files]); });
+
+  /* ---------- Chargement ---------- */
+  async function charger() { data = await api(''); dessiner(); }
+  async function demarrer() {
+    try { await charger(); }
+    catch (e) {
+      $('#app').hidden = true; $('#login').hidden = false;
+      $('#login-err').textContent = e.status === 401 ? (KEY ? 'Clé refusée.' : '') : e.message;
+      return;
+    }
+    $('#login').hidden = true; $('#app').hidden = false;
+    try { canaux = await api('/canaux'); } catch (e) { canaux = { whatsapp: { ok: false, statut: e.message }, chaines: [] }; }
+    dessinerCanaux();
+  }
+  $('#login').addEventListener('submit', e => {
+    e.preventDefault(); KEY = $('#cle').value.trim(); localStorage.setItem('bobun_dash_key', KEY); demarrer();
+  });
+  // suivi des envois et des dépôts, sans déranger une saisie ni une vidéo en lecture
+  setInterval(async () => {
+    if (!data || document.hidden || modifs.size || $('#dlg').open) return;
+    if ($('#liste').contains(document.activeElement) || [...document.querySelectorAll('video')].some(v => !v.paused)) return;
+    try {
+      const n = await api('');
+      if (JSON.stringify(n.publications) !== JSON.stringify(data.publications)) { data = n; dessiner(); }
+    } catch (e) { /* on réessaiera */ }
+  }, 5000);
+  demarrer();
+})();
+</script>
+</body>
+</html>
