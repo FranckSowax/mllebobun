@@ -104,6 +104,7 @@
     .bar-col { width: 34%; }
     td.bar-cell { padding-left: 10px; }
     .ca-bar { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--caramel), #f5a848); min-width: 2px; }
+    .panel-wide { grid-column: 1 / -1; }
     .top-dishes { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
     .td-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
     .td-name { font-size: .84rem; font-weight: 300; }
@@ -523,6 +524,15 @@
       <div id="top-dishes" class="top-dishes"></div>
       <div class="split" id="split"></div>
     </section>
+    <section class="panel panel-wide">
+      <h2 class="panel-h">Origine des commandes en ligne, 30 jours<span class="vn vn-h2">Nguồn đơn hàng trực tuyến, 30 ngày</span></h2>
+      <div class="tablewrap">
+        <table class="daily">
+          <thead><tr><th>ORIGINE</th><th>CMD</th><th>CA</th><th>PANIER MOY.</th><th class="bar-col">PART DU CA</th></tr></thead>
+          <tbody id="origin-rows"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <!-- graphiques -->
@@ -764,6 +774,24 @@
               <span class="td-bar-wrap"><span class="td-bar" style="width:${Math.round(d.qty / maxQ * 90) + 10}px"></span><span class="td-qty">${d.qty}</span></span>
             </div>`;
           }).join('') || '<p style="color:rgba(244,237,224,.4);font-size:.85rem">Aucun plat vendu.</p>';
+
+          // origine des commandes en ligne (site + WhatsApp)
+          const ORIGIN = {
+            google: 'Google (recherche)', google_fiche: 'Fiche Google', google_ads: 'Google Ads',
+            instagram: 'Instagram', facebook: 'Facebook', meta_ads: 'Pub Meta', tiktok: 'TikTok',
+            whatsapp: 'WhatsApp', direct: 'Accès direct', autre: 'Autre site', inconnue: 'Non mesurée'
+          };
+          const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+          const origins = s.origins || [];
+          const caOnline = Math.max(1, origins.reduce((a, o) => a + o.ca, 0));
+          $('#origin-rows').innerHTML = origins.map(o => `
+            <tr>
+              <td>${ORIGIN[o.origin] || 'Autre site'}${o.campaign ? ' · ' + esc(o.campaign) : ''}</td>
+              <td>${o.orders}</td>
+              <td>${eur(o.ca)}</td>
+              <td>${eur(Math.round(o.ca / o.orders))}</td>
+              <td class="bar-cell"><div class="ca-bar" style="width:${Math.round(o.ca / caOnline * 100)}%"></div></td>
+            </tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:rgba(244,237,224,.4)">Aucune commande en ligne sur 30 jours.</td></tr>';
 
           $('#split').innerHTML =
             `<span class="split-chip"><b>${s.totals.online}</b>EN LIGNE</span>` +

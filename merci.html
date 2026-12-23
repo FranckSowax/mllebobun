@@ -95,7 +95,8 @@
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
 
-    gtag('config', 'G-N2TNW3GMPM');
+    // retour de Stripe : garder la vraie source de la visite, pas « checkout.stripe.com »
+    gtag('config', 'G-N2TNW3GMPM', { ignore_referrer: true });
   </script>
 </head>
 <body>
@@ -137,8 +138,15 @@
           document.getElementById('pickup-code').textContent = d.code;
           document.getElementById('pickup').hidden = false;
         }
-        // pixel : conversion (valeur de la commande)
-        if (d.amount) { try { window.mllePixel && window.mllePixel.track('Purchase', { value: d.amount / 100, currency: 'EUR' }); } catch (e) {} }
+        // conversion (pixel Meta + Google Analytics), une seule fois par commande
+        const sent = 'mlle_achat_' + id.slice(-10);
+        let already = false;
+        try { already = !!localStorage.getItem(sent); localStorage.setItem(sent, '1'); } catch (e) {}
+        if (d.amount && !already) {
+          const value = d.amount / 100;
+          try { window.mllePixel && window.mllePixel.track('Purchase', { value, currency: 'EUR' }); } catch (e) {}
+          if (d.items) gtag('event', 'purchase', { transaction_id: id.slice(-10), value, currency: 'EUR', items: d.items });
+        }
       } catch (e) { /* silencieux */ }
 
       // option Drive : signaler sa présence

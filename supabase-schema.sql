@@ -14,8 +14,17 @@ create table if not exists public.orders (
   email       text default '',
   status      text default 'payée',        -- 'payée' | 'sur place'
   drive       jsonb,                       -- {vehicle, at} si le client est en drive
+  source      text default '',             -- canal : 'site — …' | 'whatsapp — …'
+  origin      text default '',             -- origine de la visite : google, instagram, meta_ads…
+  campaign    text default '',             -- utm_campaign éventuel
   created_at  timestamptz not null default now()
 );
+
+-- table déjà existante : ajoute les colonnes d'origine (sans effet si présentes)
+alter table public.orders
+  add column if not exists source   text default '',
+  add column if not exists origin   text default '',
+  add column if not exists campaign text default '';
 
 create index if not exists orders_order_date_idx on public.orders (order_date desc);
 create index if not exists orders_status_idx on public.orders (status);
