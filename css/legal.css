@@ -1,0 +1,10 @@
+/* pages légales : mentions-legales.html, confidentialite.html */
+* { box-sizing: border-box; }
+body { margin: 0; background: #0B0805; color: #F4EDE0; font: 400 16px/1.65 'Be Vietnam Pro', system-ui, sans-serif; }
+main { max-width: 44em; margin: 0 auto; padding: 32px 20px 48px; }
+h1 { font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 900; line-height: 1.1; margin: 24px 0; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+ul { padding-left: 1.2em; }
+li { margin: 6px 0; }
+a { color: #E8912D; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid #E8912D; outline-offset: 3px; }
