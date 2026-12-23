@@ -337,7 +337,7 @@
       font-family: var(--mono); font-size: .64rem; letter-spacing: .1em; line-height: 1.3;
       background: var(--noir2); color: rgba(244,237,224,.6);
       border: 1px solid rgba(244,237,224,.12); border-radius: 12px;
-      padding: 11px 20px; cursor: pointer; transition: all .2s; text-align: left;
+      padding: 11px 20px; cursor: pointer; transition: all .2s; text-align: left; text-decoration: none;
     }
     .view-tab .vn { display: block; font-size: .52rem; color: rgba(232,145,45,.55); margin-top: 2px; }
     .view-tab.on { background: var(--caramel); color: var(--noir); border-color: var(--caramel); }
@@ -493,6 +493,8 @@
   <div id="view-tabs" hidden>
     <button class="view-tab on" data-view="orders">📋 COMMANDES<span class="vn">Đơn hàng</span></button>
     <button class="view-tab" data-view="menu">🍜 MENU &amp; PRIX<span class="vn">Thực đơn &amp; giá</span></button>
+    <!-- nouvel onglet : l'écran des commandes reste ouvert, avec ses alertes et l'impression -->
+    <a class="view-tab" href="/dashboard/diffusion" target="_blank" rel="noopener">📣 DIFFUSION ↗<span class="vn">Đăng bài</span></a>
   </div>
 
   <div class="stats" hidden>
@@ -1293,7 +1295,7 @@
       let menuEditable = false;
 
       $('#view-tabs').addEventListener('click', e => {
-        const b = e.target.closest('.view-tab');
+        const b = e.target.closest('button.view-tab');
         if (!b) return;
         document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('on', t === b));
         const menu = b.dataset.view === 'menu';

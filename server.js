@@ -13,6 +13,7 @@
      TEAM_WHATSAPP          numéro WhatsApp équipe, chiffres seuls (33612345678)
      DASHBOARD_KEY          clé d'accès au dashboard
      DATA_DIR               répertoire de persistance (volume Railway : /data)
+     AGENT_DIFFUSION_KEY    clé de dépôt des visuels par les agents (voir diffusion.js)
      PRINTER_IP             IP de l'imprimante tickets (défaut 192.168.1.16)
      PRINTER_PORT           port RAW (défaut 9100)
    ============================================================ */
@@ -585,6 +586,13 @@ app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async
 /* JSON : 10 Ko par défaut, mais les webhooks Whapi embarquent des aperçus base64
    énormes (paniers, images) et l'upload menu envoie des images -> limite élevée
    pour ces chemins, sinon PayloadTooLargeError et le message est PERDU. */
+/* Diffusion : monté avant les lecteurs JSON globaux, il a ses propres limites de taille */
+const diffusion = require('./diffusion').creer({
+  dataDir: DATA_DIR, publicUrl: PUBLIC_URL, checkKey, whapiToken: WHAPI_TOKEN, whapiUrl: WHAPI_API_URL,
+  equipe: TEAM_WHATSAPP, page: path.join(__dirname, 'diffusion.html')
+});
+app.use(diffusion.routeur);
+
 const jsonSmall = express.json({ limit: '10kb' });
 const jsonBig = express.json({ limit: '6mb' });
 app.use((req, res, next) => {
@@ -1906,6 +1914,7 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => {
   console.log(`Mademoiselle Bobùn en ligne sur :${port} · commandes chargées : ${orders.length}`);
   configureWhapiWebhook();
+  diffusion.demarrer();
   sbLoad();
   sbLoadMenu();
 });
