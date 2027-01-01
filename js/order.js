@@ -11,12 +11,13 @@
   async function syncPrices(items, sups) {
     try {
       const r = await fetch('/api/menu/public', { signal: AbortSignal.timeout(3000) });
-      if (!r.ok) return;
+      if (!r.ok) return null;
       const map = {};
       (await r.json()).items.forEach(m => { map[m.id] = m; });
       items.forEach(i => { if (map[i.id]) i.price = map[i.id].amount; });
       sups.forEach(s => { if (map[s.id]) { s.price = map[s.id].amount; if (map[s.id].name) s.name = map[s.id].name; } });
-    } catch (e) { /* prix par défaut conservés */ }
+      return map;
+    } catch (e) { return null; /* prix par défaut conservés */ }
   }
 
   /* la page peut définir son propre catalogue via window.ORDER_ITEMS */
@@ -63,7 +64,7 @@
     : '/';
 
   // synchronise les prix affichés avec le menu géré dans le dashboard
-  await syncPrices(ITEMS, SUPS);
+  const menu = await syncPrices(ITEMS, SUPS);
 
   /* --- steppers dans chaque carte --- */
   ITEMS.forEach(item => {
@@ -96,6 +97,11 @@
       <strong>200 bis rue Malbec, Bordeaux</strong>. Votre code de retrait arrive sur WhatsApp.</p>
     <p class="order-sups-hint">Ajoutez un plat, puis choisissez ses suppléments&nbsp;: chaque plat a les siens.</p>
     <div class="order-lines" aria-live="polite"></div>
+    <nav class="order-more" aria-label="Ajouter un autre plat">
+      <span class="order-more-label">Ajouter un autre plat&nbsp;? Votre panier vous suit.</span>
+      ${[['/bobunbeef/', 'Bo Bún'], ['/loclac/', 'Loc Lac'], ['/padthai/', 'Pad Thai'], ['/entrees/', 'Nems et entrées']]
+    .filter(([href]) => href !== PAGE).map(([href, nom]) => `<a href="${href}#choix">+ ${nom}</a>`).join('')}
+    </nav>
     <label class="order-note-label" for="order-wa">VOTRE NUMÉRO WHATSAPP · POUR RECEVOIR LE CODE DE RETRAIT ET SON QR CODE</label>
     <input id="order-wa" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12 34 56 78" required>
     <label class="order-note-label" for="order-note">UNE NOTE POUR LA CUISINE&nbsp;? (ALLERGIES, HEURE DE RETRAIT…)</label>
@@ -117,6 +123,30 @@
   let uidSeq = 1;
   let mode = new URLSearchParams(location.search).get('mode') === 'drive' ? 'drive' : 'emporter';
 
+  /* panier commun à tout le site (js/panier.js) : les plats des autres pages y figurent aussi */
+  const panier = window.mllePanier;
+  const ailleurs = {};   // plats choisis sur une autre page : id -> nom
+  function restaurer() {
+    const p = panier.lire();
+    lines = p.lines
+      .filter(l => !menu || (menu[l.dish] && !menu[l.dish].sup)) // plat retiré de la carte entre-temps
+      .map(l => {
+        if (!ITEMS.some(i => i.id === l.dish)) {
+          const m = menu && menu[l.dish];
+          dishById[l.dish] = { id: l.dish, price: m ? m.amount : l.price };
+          ailleurs[l.dish] = (m && m.name) || l.name;
+        }
+        return { uid: uidSeq++, dishId: l.dish, sups: Object.fromEntries(l.sups.filter(id => supById[id]).map(id => [id, true])) };
+      });
+    return p.mode;
+  }
+  function memoriser() {
+    panier.ecrire(lines.map(l => ({
+      dish: l.dishId, sups: Object.keys(l.sups), name: bowlName(l.dishId), price: dishById[l.dishId].price, total: lineSubtotal(l)
+    })), mode);
+    panier.barre();
+  }
+
   const modeNote = box.querySelector('#order-mode-note');
   const NOTE = {
     emporter: '🥡 <strong>À emporter</strong>&nbsp;: vous venez la récupérer au <strong>200 bis rue Malbec, Bordeaux</strong>. Votre code de retrait arrive sur WhatsApp.',
@@ -130,23 +160,25 @@
   }
   box.querySelector('.order-mode').addEventListener('click', e => {
     const b = e.target.closest('.mode-opt');
-    if (b) applyMode(b.dataset.mode);
+    if (b) { applyMode(b.dataset.mode); memoriser(); }
   });
-  if (mode === 'drive') applyMode('drive');
+  const modeGarde = restaurer();
+  if (mode === 'drive' || modeGarde === 'drive') applyMode('drive');
 
   function bowlName(id) {
     const card = grid.querySelector(`.choix-card[data-id="${id}"] h3`);
-    return card ? card.textContent.trim() : id;
+    return card ? card.textContent.trim() : ailleurs[id] || id;
   }
   function dishCount(id) { return lines.filter(l => l.dishId === id).length; }
   function lineSubtotal(l) {
     return dishById[l.dishId].price + Object.keys(l.sups)
       .reduce((s, sid) => s + (supById[sid] ? supById[sid].price : 0), 0);
   }
+  const texte = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function supShort(name) { return name.replace(/^Supplément\s+/i, ''); }
   const SUP_ICON = { sup_nems: '🥟', sup_poulet: '🍗', sup_boeuf: '🥩', sup_tofu: '🌱', sup_oeuf: '🍳' };
 
-  function render() {
+  function render(garder = true) {
     // compteurs sur les cartes de plats
     ITEMS.forEach(it => {
       const n = dishCount(it.id);
@@ -168,7 +200,7 @@
       }).join('');
       return `<div class="cart-line" data-uid="${l.uid}">
         <div class="cart-line-head">
-          <span class="cart-line-name">${bowlName(l.dishId)}</span>
+          <span class="cart-line-name">${texte(bowlName(l.dishId))}</span>
           <span class="cart-line-price">${eur(lineSubtotal(l))}</span>
           <button type="button" class="cart-line-del" data-uid="${l.uid}" aria-label="Retirer ce plat">✕</button>
         </div>
@@ -180,6 +212,7 @@
     }).join('');
     totalEl.textContent = eur(lines.reduce((s, l) => s + lineSubtotal(l), 0));
     box.hidden = lines.length === 0;
+    if (garder) memoriser();
   }
 
   function showError(msg) { errorEl.textContent = msg; errorEl.hidden = false; }
@@ -258,18 +291,45 @@
   // pixel : vue des plats de cette page (retargeting)
   px('ViewContent', { content_type: 'product', content_ids: ITEMS.map(i => catalogId(i.id)), currency: 'EUR' });
 
-  // lien profond (pubs catalogue / concierge) : ?add=<id>[,<id>] -> panier pré-rempli, prêt à payer
-  const addParam = new URLSearchParams(location.search).get('add');
+  // lien profond (carte, pubs catalogue, concierge) : ?add=<id>[,<id>] -> panier complété, prêt à payer
+  const params = new URLSearchParams(location.search);
+  const addParam = params.get('add');
   if (addParam) {
-    addParam.split(',').forEach(raw => {
-      const id = raw.trim();
-      if (dishById[id] && lines.length < MAX_QTY) {
+    let interne = false;
+    try { interne = new URL(document.referrer).host === location.host; } catch (e) {}
+    const ids = addParam.split(',').map(x => x.trim()).filter(id => ITEMS.some(i => i.id === id));
+    panier.aAjouter(ids, lines.map(l => l.dishId), interne).forEach(id => {
+      if (lines.length < MAX_QTY) {
         lines.push({ uid: uidSeq++, dishId: id, sups: {} });
         trackAdd(id);
       }
     });
-    if (lines.length) setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
+    // un rechargement ou un retour arrière ne doit pas ajouter le plat une seconde fois
+    params.delete('add');
+    const q = params.toString();
+    history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
   }
 
   render();
+
+  // arrivée par un lien vers le panier ou vers les plats : ces blocs n'existaient pas au chargement
+  const cible = (addParam || location.hash === '#commander') && lines.length ? box
+    : location.hash === '#choix' ? grid : null;
+  if (cible) panier.arriver(cible);
+
+  // la barre « Voir mon panier » s'efface quand le panier est à l'écran
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(([e]) => panier.masquer(e.isIntersecting)).observe(box);
+  }
+
+  // retour arrière (depuis Stripe ou une autre page), ou panier modifié dans un autre onglet
+  function resynchroniser() {
+    applyMode(restaurer() || mode);
+    payBtn.disabled = false;
+    payBtn.classList.remove('is-loading');
+    render(false); // sans réécrire : deux onglets ouverts se répondraient sans fin
+    panier.barre();
+  }
+  addEventListener('pageshow', e => { if (e.persisted) resynchroniser(); });
+  addEventListener('storage', e => { if (e.key === 'mlle_panier') resynchroniser(); });
 })();
