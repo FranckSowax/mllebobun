@@ -363,3 +363,20 @@
 }
 
 .order-box[hidden] { display: none; }
+
+/* continuer ses achats sans perdre le panier */
+.order-more { display: flex; flex-wrap: wrap; gap: 8px; }
+.order-more-label { flex-basis: 100%; font-weight: 300; font-size: .86rem; color: rgba(244, 237, 224, .75); }
+.order-more a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(232, 145, 45, .5);
+  border-radius: 999px;
+  color: var(--caramel);
+  font-weight: 600;
+  font-size: .86rem;
+  text-decoration: none;
+}
+.order-more a:hover { background: rgba(232, 145, 45, .14); }

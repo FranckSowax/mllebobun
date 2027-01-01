@@ -119,11 +119,13 @@
     <a class="back" href="/">← Retour au site</a>
   </main>
   <script src="/pixel.js"></script>
+  <script src="/js/panier.js"></script>
   <script>
     (async () => {
       const id = new URLSearchParams(location.search).get('session_id');
       if (!id) return;
       document.getElementById('drive').hidden = false;
+      window.mllePanier.vider(id); // Stripe n'ouvre cette page qu'une fois la commande payée
       try {
         const d = await (await fetch('/api/session/' + encodeURIComponent(id))).json();
         if (d.code) {
